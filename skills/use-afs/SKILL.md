@@ -27,7 +27,7 @@ before acting. The user's current instructions override earlier standard version
   hypotheses, reasoning, method, and evidence/status in each unit's README.
 - Record friction in logs, regression prevention in fixes, vision in the relevant
   company/product/customer file, and unresolved understanding in `GAPS.md`.
-- Do not announce or develop the cancelled virtual filesystem layer.
+- Keep the file-based standard usable independently of [vAFS](https://github.com/alvarovillalbaa/vafs). Its hosted layer is in development. Check the vAFS repository before claiming integration support.
 - Keep harness bridges honest about their file-based support.
 
 ## Commands
