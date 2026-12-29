@@ -42,6 +42,10 @@ export async function safePath(root, candidate) {
   return info
 }
 
+export function hasStandaloneRoot(directory) {
+  return path.basename(directory) === "agents-fs" || existsSync(path.join(directory, "knowledge", "INDEX.md"))
+}
+
 export function resolveWorkspace(input = ".", mode = "auto") {
   const originalTarget = path.resolve(input)
   const docs = path.join(originalTarget, "docs")
@@ -55,8 +59,13 @@ export function resolveWorkspace(input = ".", mode = "auto") {
     mode = saved.profile
   }
   const legacyDocs = ["AGENTS.md", "BRAIN.md", "GAPS.md"].every((name) => existsSync(path.join(docs, name)))
-  if (mode === "docs" || (mode === "auto" && !existsSync(path.join(originalTarget, "knowledge", "INDEX.md")) &&
-      (existsSync(path.join(docs, "knowledge", "INDEX.md")) || legacyDocs))) {
+  const cataloguedDocs = ["AGENTS.md", "SOURCES.md", "REFERENCES.md", "GAPS.md"].every((name) =>
+    lstatSync(path.join(originalTarget, name), { throwIfNoEntry: false })?.isFile()
+  ) && ["logs", "audits", "research"].some((name) =>
+    lstatSync(path.join(docs, name), { throwIfNoEntry: false })?.isDirectory()
+  )
+  if (mode === "docs" || (mode === "auto" && !hasStandaloneRoot(originalTarget) &&
+      (existsSync(path.join(docs, "knowledge", "INDEX.md")) || legacyDocs || cataloguedDocs))) {
     return { target: docs, instructionRoot: originalTarget, profile: "docs" }
   }
   return { target: originalTarget, instructionRoot: originalTarget, profile: "root" }

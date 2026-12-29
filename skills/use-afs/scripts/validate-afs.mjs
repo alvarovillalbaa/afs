@@ -25,6 +25,11 @@ async function main() {
     else if (!info.isFile()) errors.push(`${file} must be a regular file at the repository root.`)
     else if (!(await readFile(path.join(instructionRoot, file), "utf8")).trim()) errors.push(`${file} is empty.`)
   }
+  if (profile === "docs") {
+    for (const file of ["REFERENCES.md", "SOURCES.md", "GAPS.md"]) {
+      if (existsSync(path.join(target, file))) errors.push(`docs/${file} must be consolidated into root ${file}.`)
+    }
+  }
   // Inspect maintained folder docs, leaving captured evidence and dependencies alone.
   const excluded = new Set(["node_modules", "vendor", "dist", "build", "coverage", "fixtures", "testdata"])
   const preserved = new Set(["raw", "archive", "audits", "results", "logs", "sources", "official-documentation"])
@@ -60,7 +65,7 @@ async function main() {
     if (!info) warnings.push(`${dir}/ is recommended in a complete AFS shell.`)
     else if (!info.isDirectory()) errors.push(`${dir}/ must be a directory.`)
   }
-  for (const dir of ["logs", "fixes", "steers", "reflections", "audits", "plans", "results"]) {
+  for (const dir of ["logs", "fixes", "audits", "plans", "results"]) {
     if (!existsSync(path.join(target, dir))) continue
     for (const entry of await readdir(path.join(target, dir), { withFileTypes: true })) {
       if (entry.isFile() && entry.name.endsWith(".md") && !["README.md", "INDEX.md"].includes(entry.name)) {

@@ -11,8 +11,11 @@ every profile. Existing files are preserved. A URL argument is recorded in
 authorizes repository publication.
 
 New installs record their placement in `.afs-profile.json`. Detection also
-recognizes an existing AFS knowledge index or the legacy docs instruction shell;
-a generic docs catalog or application manifest alone is insufficient. Use
+gives an unmarked `agents-fs` directory or root knowledge index priority over
+application hints like `lib/`. An existing docs knowledge index, a legacy docs
+instruction shell, or all four root registries and instructions alongside
+`docs/logs/`, `docs/audits/` or `docs/research/` identify an application shell.
+A generic docs catalog or application manifest alone is insufficient. Use
 `--mode=docs` or `--mode=root` with validation/migration after inspecting an
 otherwise ambiguous workspace. Generated application instructions prefix AFS
 folders with `docs/` while keeping root registries at the repository root.
@@ -26,6 +29,7 @@ root files and global source, goal, problem, and template surfaces. It accepts
 temporary intake under `raw/`. External reference registries require review
 before consolidation. Native technical guides may remain.
 It requires root `AGENTS.md`, `REFERENCES.md`, `SOURCES.md`, and `GAPS.md`.
+Keep one copy of each registry. Consolidate duplicates directly under `docs/` into the repository root.
 Each research unit must define ordered questions, hypotheses, reasoning, method,
 and evidence/status. Missing optional shell folders and undated history produce
 warnings. Review nested `RUNBOOK.md` and `DECISIONS.md` failures with the

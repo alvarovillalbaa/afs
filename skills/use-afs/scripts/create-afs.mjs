@@ -4,7 +4,7 @@ import { constants, existsSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { resolveWorkspace, safePath, standardDirs, rootTemplates } from "./standard.mjs"
+import { hasStandaloneRoot, resolveWorkspace, safePath, standardDirs, rootTemplates } from "./standard.mjs"
 
 let installRoot
 
@@ -248,7 +248,11 @@ async function resolveInstallTarget(args) {
     }
   }
 
-  if (appRepo) {
+  if (hasStandaloneRoot(base)) {
+    return { target: base, profile: "root", reason: "standalone AFS workspace" }
+  }
+
+  if (appRepo || resolveWorkspace(base).profile === "docs") {
     return {
       target: path.join(base, "docs"),
       profile: "docs",
@@ -259,7 +263,7 @@ async function resolveInstallTarget(args) {
   if (afsRepo || baseIsSparse) {
     return {
       target: base,
-      profile: afsRepo ? "root" : "root",
+      profile: "root",
       reason: afsRepo ? "existing AFS marker found" : "sparse folder",
     }
   }

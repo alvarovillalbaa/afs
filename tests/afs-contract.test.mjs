@@ -37,6 +37,45 @@ test("application profile detects a docs shell while catalogs stay at the instru
   assert.equal(resolveWorkspace(target).profile, "root")
 })
 
+test("standalone AFS libraries stay at root even when application markers exist", async () => {
+  const parent = await fixture("afs-owner-")
+  for (const name of ["agents-fs", "renamed-workspace"]) {
+    const target = path.join(parent, name)
+    await mkdir(path.join(target, "lib"), { recursive: true })
+    await mkdir(path.join(target, "docs", "knowledge"), { recursive: true })
+    await writeFile(path.join(target, "docs", "knowledge", "INDEX.md"), "# Guide\n")
+    if (name !== "agents-fs") {
+      await mkdir(path.join(target, "knowledge"))
+      await writeFile(path.join(target, "knowledge", "INDEX.md"), "# Owner index\n")
+    }
+    assert.equal(resolveWorkspace(target).profile, "root")
+    run("create", [target, "--no-git"])
+    assert.equal(resolveWorkspace(target).profile, "root")
+    assert.ok(existsSync(path.join(target, "logs")))
+    assert.ok(!existsSync(path.join(target, "docs", "logs")))
+  }
+})
+
+test("unmarked application records use docs and reject duplicates of root registries", async () => {
+  const target = await fixture("afs-catalogued-")
+  await mkdir(path.join(target, "docs", "logs"), { recursive: true })
+  for (const name of ["AGENTS.md", "GAPS.md", "SOURCES.md", "REFERENCES.md"]) {
+    await writeFile(path.join(target, name), "# Existing owner\n")
+  }
+  assert.equal(resolveWorkspace(target).profile, "docs")
+  run("create", [target, "--no-git"])
+  assert.equal(resolveWorkspace(target).profile, "docs")
+  run("validate", [target])
+  for (const name of ["GAPS.md", "SOURCES.md", "REFERENCES.md"]) {
+    await writeFile(path.join(target, "docs", name), "# Duplicate\n")
+  }
+  const result = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
+  assert.equal(result.status, 1)
+  for (const name of ["GAPS.md", "SOURCES.md", "REFERENCES.md"]) {
+    assert.ok(result.stderr.includes("docs/" + name + " must be consolidated"))
+  }
+})
+
 test("fresh root and application profiles create the current contract and preserve existing instructions", async () => {
   for (const mode of ["root", "docs"]) {
     const target = await fixture("afs-contract-")
