@@ -4,7 +4,7 @@ import { constants, existsSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { resolveWorkspace, safePath, standardDirs, rootTemplates } from "./standard.mjs"
+import { hasStandaloneRoot, resolveWorkspace, safePath, standardDirs, rootTemplates } from "./standard.mjs"
 
 let installRoot
 
@@ -248,7 +248,11 @@ async function resolveInstallTarget(args) {
     }
   }
 
-  if (appRepo) {
+  if (hasStandaloneRoot(base)) {
+    return { target: base, profile: "root", reason: "standalone AFS workspace" }
+  }
+
+  if (appRepo || resolveWorkspace(base).profile === "docs") {
     return {
       target: path.join(base, "docs"),
       profile: "docs",
@@ -259,7 +263,7 @@ async function resolveInstallTarget(args) {
   if (afsRepo || baseIsSparse) {
     return {
       target: base,
-      profile: afsRepo ? "root" : "root",
+      profile: "root",
       reason: afsRepo ? "existing AFS marker found" : "sparse folder",
     }
   }
@@ -403,10 +407,10 @@ async function main() {
   }
 
   for (const template of rootTemplates) {
-    if (template === "AGENTS.md") {
+    if (["AGENTS.md", "GAPS.md"].includes(template)) {
       const prefix = placement.profile === "docs" ? "docs/" : ""
       const content = (await readFile(path.join(skillDir, "templates", "root", template), "utf8"))
-        .replace(/`((?:knowledge|cookbooks|runbooks|research|logs|lessons|facts|fixes|steers|decisions|reflections|results|audits|plans|specs)\/[^`]*)`/g, (_, folder) => `\`${prefix}${folder}\``)
+        .replace(/`((?:raw|knowledge|cookbooks|runbooks|research|logs|lessons|facts|fixes|steers|decisions|reflections|results|audits|plans|specs)\/[^`]*)`/g, (_, folder) => `\`${prefix}${folder}\``)
       await writeIfMissing(path.join(instructionRoot, template), content, created)
       continue
     }

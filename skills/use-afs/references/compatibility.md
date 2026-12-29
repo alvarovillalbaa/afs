@@ -44,6 +44,6 @@ Any harness that can read files and write Markdown can use AFS:
 1. Read root files first.
 2. Read relevant path groups.
 3. Write traces into memory folders.
-4. Write external provenance into `SOURCES.md` and retain source artifacts in the correct Google Drive.
+4. Use `raw/` for transient intake. Record provenance in `SOURCES.md` and link to external originals in place.
 5. Promote stable truth into `knowledge/`, `cookbooks/`, `runbooks/`,
    `research/`, or root files.

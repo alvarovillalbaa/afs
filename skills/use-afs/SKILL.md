@@ -15,8 +15,10 @@ before acting. The user's current instructions override earlier standard version
 - Root Markdown stays at the repository root; application AFS folders live in `docs/`.
 - `REFERENCES.md` is the reference catalog; `SOURCES.md` records provenance,
   monitoring, capture/ingestion status, and verified Drive artifact links.
-- Raw data belongs in the personal or Clous Google Drive. Preserve unread sources
-  and verify a recoverable copy before removing local material.
+- Use `raw/` for temporary intake. Reference Slack #raw, Drive and other external
+  originals in place. Preserve unread material and verify copies before removal.
+- Cite claims inline using relative links, pinned cross-repository evidence and
+  stable internal or external URLs. Verify both directions after moving content.
 - Goals belong in Notion (Clous Goals, Clous KPIs/metrics, Personal Goals) and are linked from `ROADMAP.md`.
 - Retire `problems/` and `models/problems/` only after routing actionable items to Notion/Linear or analytical findings to dated repository audits and verifying preservation.
 - Templates stay beside the content they generate.

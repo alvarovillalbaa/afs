@@ -491,9 +491,6 @@ async function main() {
     if (!profileInfo.isFile()) throw new Error("AFS profile marker must be a regular file")
     const saved = JSON.parse(await readFile(profilePath, "utf8"))
     if (saved.version !== 1 || saved.profile !== profile) throw new Error("Existing AFS profile differs; review placement before migration")
-  } else if (profile === "docs") {
-    // Retiring legacy root documents must not erase the selected workspace.
-    await writeFile(profilePath, JSON.stringify({ version: 1, profile }) + "\n", { flag: "wx" })
   }
   const mappings = new Map()
   const jobs = []
@@ -510,7 +507,7 @@ async function main() {
   const rootOwners = {
     "BRAIN.md": path.join(instructionRoot, "AGENTS.md"),
     "FOCUS.md": path.join(instructionRoot, "ROADMAP.md"),
-    "FRICTION.md": path.join(target, "logs", dated, "friction-history.md"),
+    "FRICTION.md": path.join(target, "results", dated, "friction-history.md"),
     "REGRESSIONS.md": path.join(target, "fixes", dated, "regression-history.md"),
     "DECISIONS.md": path.join(target, "decisions", "prior-decisions.md"),
     "RUNBOOK.md": path.join(target, "runbooks", "prior-operations.md"),
@@ -612,6 +609,14 @@ async function main() {
       mappings.delete(job.source)
     }
   }
+  const frictionJobs = admittedJobs.filter((job) => job.destination === rootOwners["FRICTION.md"])
+  const log = path.join(target, "logs", dated, "changes.md")
+  if (frictionJobs.length) {
+    // A failed log append must not strand links after directory moves.
+    const existing = await safePath(instructionRoot, log)
+    if (existing && !existing.isFile()) throw new Error(`Destination is not a regular file: ${log}`)
+    if (existing) decode(await readFile(log))
+  }
   // Render and validate the complete text plan before retiring any source.
   const futureDestinations = new Map()
   for (const job of admittedJobs) {
@@ -642,7 +647,11 @@ async function main() {
     const updated = rebase(original, file, file, mappings)
     if (updated !== original) preparedUpdates.push({ file, original, updated })
   }
-  for (const registry of ["REFERENCES.md", "SOURCES.md"]) {
+  if (!profileInfo && profile === "docs") {
+    // Retiring legacy root documents must not erase the selected workspace.
+    await writeFile(profilePath, JSON.stringify({ version: 1, profile }) + "\n", { flag: "wx" })
+  }
+  for (const registry of ["REFERENCES.md", "SOURCES.md", "GAPS.md"]) {
     try {
       const destination = path.join(instructionRoot, registry)
       if (!await safePath(instructionRoot, destination)) await writeFile(destination, `# ${registry.slice(0, -3)}\n`, { flag: "wx" })
@@ -691,6 +700,18 @@ async function main() {
     await writeFile(file, updated)
     if (decode(await readFile(file)) !== updated) throw new Error(`Link rewrite verification failed; sources retained: ${file}`)
   }
+  // Preserve the full account outside the daily log, even when both roots had one.
+  for (const job of frictionJobs) {
+    const link = path.relative(path.dirname(log), job.destination).split(path.sep).join("/")
+    const origin = path.relative(instructionRoot, job.source)
+    const entry = `- Preserved [prior friction from ${origin}](${link}#${mappings.get(job.source).anchor}) for review.`
+    const previous = await safePath(instructionRoot, log) ? decode(await readFile(log)) : ""
+    if (!previous.split(/\r?\n/).includes(entry)) {
+      await mkdir(path.dirname(log), { recursive: true })
+      await appendFile(log, (previous && !previous.endsWith("\n") ? "\n" : "") + entry + "\n")
+      if (!decode(await readFile(log)).endsWith(entry + "\n")) throw new Error("Friction log verification failed")
+    }
+  }
   for (const job of admittedJobs) {
     await safePath(instructionRoot, job.source)
     if (hash(await readFile(job.source)) !== hash(job.bytes)) throw new Error(`Source changed before retirement: ${job.source}`)
@@ -713,7 +734,7 @@ async function main() {
       if (await safePath(instructionRoot, path.join(target, dir))) blockers.push(`${dir}/ requires a verified Notion/Linear task or dated audit destination; it has been preserved.`)
     } catch (error) { blockers.push(error.message) }
   }
-  for (const dir of ["raw", "official-documentation", "goals", "models/goals", "templates", "facts/items", "facts/episodes", "facts/triples"]) {
+  for (const dir of ["official-documentation", "goals", "models/goals", "templates", "facts/items", "facts/episodes", "facts/triples"]) {
     if (existsSync(path.join(target, dir))) blockers.push(`${dir}/ requires verified external preservation or an explicit content owner; it has been preserved.`)
   }
   if (blockers.length) {

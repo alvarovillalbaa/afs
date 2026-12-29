@@ -8,7 +8,7 @@ alwaysApply: true
 - Read `AGENTS.md`, `COMPANY.md`, `PRODUCT.md`, `ROADMAP.md`, `LOOPS.md`, `TASTE.md`, and
   `GAPS.md` when relevant before changing behavior, product direction,
   knowledge, or subjective quality.
-- Keep raw material in Google Drive; provenance in `SOURCES.md`; references in `REFERENCES.md`.
+- Use `raw/` for temporary intake. Link to external originals. Record provenance in `SOURCES.md` and reusable links in `REFERENCES.md`.
 - Do not create `official-documentation/`.
 - Put live facts in `facts/<domain>/`, and technical how-to guides in `cookbooks/`.
 - Keep goals in Notion, guided by `ROADMAP.md`; templates beside their content.

@@ -1,8 +1,46 @@
 #!/usr/bin/env node
-import { readdir, readFile, stat } from "node:fs/promises"
+import { readdir, readFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import path from "node:path"
 import { removedDirs, removedRootFiles, resolveWorkspace, safePath, standardDirs } from "./standard.mjs"
+
+function researchSections(markdown) {
+  let fence
+  let comment = false
+  const lines = []
+  for (let line of markdown.split(/\r?\n/)) {
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+    if (fence) {
+      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined
+      continue
+    }
+    if (comment) {
+      const end = line.indexOf("-->")
+      if (end < 0) continue
+      comment = false
+      line = line.slice(end + 3)
+    } else if (marker) {
+      fence = marker[1]
+      continue
+    } else if (/^(?: {4}|\t)/.test(line)) continue
+    // A literal comment opener in inline code cannot hide later sections.
+    line = line.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--.*?(-->|$)/g, (token, code, close) => {
+      if (code) return token
+      comment = !close
+      return ""
+    })
+    if (!/^ {0,3}#{3,6}(?:\s|$)/.test(line)) lines.push(line)
+  }
+  const text = lines.join("\n")
+  return text.split(/^ {0,3}##[ \t]+/m).slice(1)
+}
+
+function datedPrefix(year, day) {
+  if (!/^\d{4}$/.test(year) || !/^\d{2}-\d{2}$/.test(day)) return false
+  const iso = year + "-" + day
+  const date = new Date(iso + "T00:00:00Z")
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso)
+}
 
 async function main() {
   const args = process.argv.slice(2)
@@ -23,30 +61,51 @@ async function main() {
     const info = await safePath(instructionRoot, path.join(instructionRoot, file))
     if (!info) errors.push(`${file} is required at the repository root.`)
     else if (!info.isFile()) errors.push(`${file} must be a regular file at the repository root.`)
+    else if (!(await readFile(path.join(instructionRoot, file), "utf8")).trim()) errors.push(`${file} is empty.`)
   }
-  async function checkLessons(root, parts = []) {
-    if (!existsSync(root)) return
-    await safePath(instructionRoot, root)
-    for (const entry of await readdir(root, { withFileTypes: true })) {
+  if (profile === "docs") {
+    for (const file of ["REFERENCES.md", "SOURCES.md", "GAPS.md"]) {
+      if (existsSync(path.join(target, file))) errors.push(`docs/${file} must be consolidated into root ${file}.`)
+    }
+  }
+  // Inspect maintained folder docs, leaving captured evidence and dependencies alone.
+  const excluded = new Set(["node_modules", "vendor", "dist", "build", "coverage", "fixtures", "testdata"])
+  const preserved = new Set(["raw", "archive", "audits", "results", "logs", "sources", "official-documentation"])
+  async function checkFolderDocs(directory) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name)
+      if (entry.isDirectory()) {
+        if (entry.name.startsWith(".") || excluded.has(entry.name)) continue
+        if (directory === target && preserved.has(entry.name)) continue
+        await checkFolderDocs(file)
+      } else if (entry.isFile() && directory !== instructionRoot && directory !== target) {
+        const owner = entry.name === "RUNBOOK.md" ? "runbooks" : entry.name === "DECISIONS.md" ? "decisions" : null
+        if (owner) errors.push(`${path.relative(instructionRoot, file)} belongs in ${path.relative(instructionRoot, path.join(target, owner))}/.`)
+      }
+    }
+  }
+  await checkFolderDocs(instructionRoot)
+  async function checkHistory(dir, parts = []) {
+    const directory = path.join(target, dir, ...parts)
+    const domain = dir === "lessons" ? 1 : 0
+    const owner = domain ? "lessons/<domain>" : dir
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue
       const next = [...parts, entry.name]
-      if (entry.isDirectory()) await checkLessons(path.join(root, entry.name), next)
-      else if (entry.isFile() && entry.name.endsWith(".md") && !["README.md", "INDEX.md"].includes(entry.name) &&
-          !(next.length >= 4 && /^\d{4}$/.test(next[1]) && /^\d{2}-\d{2}$/.test(next[2]))) {
-        warnings.push(`lessons/${next.join("/")} should be under lessons/<domain>/YYYY/MM-DD/.`)
+      if (entry.isDirectory()) {
+        // Everything within a valid day belongs to the same evidence bundle.
+        if (next.length === domain + 2 && datedPrefix(next[domain], next[domain + 1])) continue
+        await checkHistory(dir, next)
+      } else if (entry.isFile() && !/^(?:README|INDEX)\.md$/i.test(entry.name)) {
+        warnings.push(`${dir}/${next.join("/")} should be under ${owner}/YYYY/MM-DD/.`)
       }
     }
   }
-  await checkLessons(path.join(target, "lessons"))
   for (const dir of standardDirs) {
-    if (!existsSync(path.join(target, dir))) warnings.push(`${dir}/ is recommended in a complete AFS shell.`)
-  }
-  for (const dir of ["logs", "fixes", "steers", "reflections", "audits", "plans", "results"]) {
-    if (!existsSync(path.join(target, dir))) continue
-    for (const entry of await readdir(path.join(target, dir), { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.endsWith(".md") && !["README.md", "INDEX.md"].includes(entry.name)) {
-        warnings.push(`${dir}/${entry.name} should be under ${dir}/YYYY/MM-DD/.`)
-      }
-    }
+    const info = await safePath(instructionRoot, path.join(target, dir))
+    if (!info) warnings.push(`${dir}/ is recommended in a complete AFS shell.`)
+    else if (!info.isDirectory()) errors.push(`${dir}/ must be a directory.`)
+    else if (["lessons", "logs", "fixes", "audits", "plans", "results"].includes(dir)) await checkHistory(dir)
   }
   const research = path.join(target, "research")
   if (existsSync(research)) {
@@ -56,17 +115,25 @@ async function main() {
         errors.push(`research/${entry.name} must belong to a research unit folder.`)
       }
       if (!entry.isDirectory()) continue
+      if (/^\d{4}(?:-\d{2}-\d{2})?$/.test(entry.name)) {
+        errors.push(`research/${entry.name} needs a subject-based unit. Keep dated evidence inside the unit.`)
+      }
       const definition = path.join(research, entry.name, "README.md")
       await safePath(instructionRoot, definition)
       if (!existsSync(definition)) {
         errors.push(`research/${entry.name}/README.md must define the research unit.`)
         continue
       }
-      const text = await readFile(definition, "utf8")
+      const sections = researchSections(await readFile(definition, "utf8"))
       for (const heading of ["Questions and order", "Hypotheses", "Reasoning", "Method", "Evidence and status"]) {
-        if (!text.includes(`## ${heading}`)) errors.push(`research/${entry.name}/README.md needs a ${heading} section.`)
+        const section = sections.find((part) => part.split("\n", 1)[0].replace(/[ \t]+#+[ \t]*$/, "").trim() === heading)
+        const body = section?.split("\n").slice(1).join("\n").trim()
+        if (!body) {
+          errors.push(`research/${entry.name}/README.md needs a nonempty ${heading} section.`)
+        } else if (heading === "Questions and order" && !/^ {0,3}\d+[.)][ \t]+\S/m.test(body)) {
+          errors.push(`research/${entry.name}/README.md needs numbered questions in investigation order.`)
+        }
       }
-      if ((await stat(definition)).size === 0) errors.push(`${definition} is empty.`)
     }
   }
   for (const warning of warnings) console.log(`Warning: ${warning}`)

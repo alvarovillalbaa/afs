@@ -1,0 +1,2 @@
+Updated the [AFS standard](../../../../skills/use-afs/references/afs-standard.md), installer, migration and validation. Added [regression cases](../../../../tests/afs-contract.test.mjs) for both layouts, research units, intake and catalog ownership.
+Checked friction logs before writes, both layouts, dates and research headings around code examples. Documented [frozen inputs and package checks](../../../../skills/use-afs/references/maintenance-and-validation.md#migrate).

@@ -4,7 +4,7 @@ import path from "node:path"
 
 export const standardDirs = [
   "logs", "lessons", "facts", "facts/general", "fixes", "decisions",
-  "steers", "reflections", "audits", "plans", "specs", "lib",
+  "raw", "audits", "plans", "specs", "lib",
   "objects", "results", "cookbooks", "knowledge", "runbooks", "research",
 ]
 
@@ -20,7 +20,7 @@ export const removedRootFiles = [
   "FOCUS.md", "RUNBOOK.md", "DECISIONS.md",
 ]
 
-export const removedDirs = ["raw", "sources", "templates", "goals", "models/goals", "problems", "models/problems", "facts/items", "facts/episodes", "facts/triples"]
+export const removedDirs = ["sources", "templates", "goals", "models/goals", "problems", "models/problems", "facts/items", "facts/episodes", "facts/triples"]
 
 export async function safePath(root, candidate) {
   const relative = path.relative(root, candidate)
@@ -42,6 +42,10 @@ export async function safePath(root, candidate) {
   return info
 }
 
+export function hasStandaloneRoot(directory) {
+  return path.basename(directory) === "agents-fs" || existsSync(path.join(directory, "knowledge", "INDEX.md"))
+}
+
 export function resolveWorkspace(input = ".", mode = "auto") {
   const originalTarget = path.resolve(input)
   const docs = path.join(originalTarget, "docs")
@@ -54,10 +58,19 @@ export function resolveWorkspace(input = ".", mode = "auto") {
     if (saved.version !== 1 || !["root", "docs"].includes(saved.profile)) throw new Error("Invalid AFS profile marker")
     mode = saved.profile
   }
+  const root = { target: originalTarget, instructionRoot: originalTarget, profile: "root" }
+  const application = { target: docs, instructionRoot: originalTarget, profile: "docs" }
+  if (mode === "docs") return application
+  if (mode === "root" || hasStandaloneRoot(originalTarget)) return root
+  if (!lstatSync(docs, { throwIfNoEntry: false })?.isDirectory()) return root
+
   const legacyDocs = ["AGENTS.md", "BRAIN.md", "GAPS.md"].every((name) => existsSync(path.join(docs, name)))
-  if (mode === "docs" || (mode === "auto" && !existsSync(path.join(originalTarget, "knowledge", "INDEX.md")) &&
-      (existsSync(path.join(docs, "knowledge", "INDEX.md")) || legacyDocs))) {
-    return { target: docs, instructionRoot: originalTarget, profile: "docs" }
-  }
-  return { target: originalTarget, instructionRoot: originalTarget, profile: "root" }
+  const cataloguedDocs = ["AGENTS.md", "SOURCES.md", "REFERENCES.md", "GAPS.md"].every((name) =>
+    lstatSync(path.join(originalTarget, name), { throwIfNoEntry: false })?.isFile()
+  ) && standardDirs.some((name) => name !== "lib" && !name.includes("/") &&
+    lstatSync(path.join(docs, name), { throwIfNoEntry: false })?.isDirectory()
+  )
+  return existsSync(path.join(docs, "knowledge", "INDEX.md")) || legacyDocs || cataloguedDocs
+    ? application
+    : root
 }

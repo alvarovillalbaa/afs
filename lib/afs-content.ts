@@ -134,7 +134,7 @@ export const afsPathGroups: AfsPathGroup[] = [
     id: "memory",
     title: "Memory",
     summary:
-      "Durable history, facts, lessons, fixes, steering traces, and reflections that help agents improve across sessions.",
+      "Brief logs, lessons, facts, fixes and decisions help agents improve across sessions.",
     paths: [
       {
         path: "/logs/",
@@ -161,22 +161,10 @@ export const afsPathGroups: AfsPathGroup[] = [
           "Error solutions from issues that were actually fixed, organized in timestamp folders such as YYYY/MM-DD/.",
       },
       {
-        path: "/steers/",
-        label: "Steers",
-        description:
-          "Traces of agent work that a human or secondary model redirected, including what the agent got wrong or missed, organized in timestamp folders.",
-      },
-      {
         path: "/decisions/",
         label: "Decisions",
         description:
           "Live brief records of decisions made so reasoning remains inspectable.",
-      },
-      {
-        path: "/reflections/",
-        label: "Reflections",
-        description:
-          "Detailed platform, project, workflow, or agent-behavior reflections, organized in timestamp folders such as YYYY/MM-DD/.",
       },
     ],
   },
@@ -211,10 +199,16 @@ export const afsPathGroups: AfsPathGroup[] = [
           "Living desired-state documentation describing how something should be. These are primarily human-defined and not timestamped.",
       },
       {
+        path: "/raw/",
+        label: "Raw intake",
+        description:
+          "Temporary material awaiting processing. Link to Slack #raw, Drive or another source system when the original stays there. Preserve unread material.",
+      },
+      {
         path: "SOURCES.md",
         label: "Sources",
         description:
-          "One source registry with provenance, capture status, monitoring context, and verified Drive artifact links. Raw data lives in the correct personal or Clous Google Drive.",
+          "One source registry links each origin and capture status to the work it informs. Distinguish preservation from ingestion.",
       },
       {
         path: "/lib/",
@@ -246,7 +240,7 @@ export const afsPathGroups: AfsPathGroup[] = [
         path: "REFERENCES.md",
         label: "References",
         description:
-          "One labeled reference catalog for code, systems, URLs, APIs, schemas, and canonical artifacts.",
+          "Catalog repository files, other projects, internal systems and external publications. Cite specific evidence inline and verify links after moves.",
       },
       {
         path: "/cookbooks/",

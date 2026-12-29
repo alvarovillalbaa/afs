@@ -1,6 +1,6 @@
 # AFS Standard
 
-Last updated: 2026-11-26
+Last updated: 2026-12-29
 
 AFS is a portable filesystem and Markdown standard for agent instructions,
 durable knowledge, work history, and source provenance.
@@ -72,6 +72,10 @@ Existing `steers/` and `reflections/` may remain as scoped history. Do not creat
 - `lib/`: generated content, drafts, and reusable support artifacts.
 - `objects/<type>/`: structured records such as clients or employees.
 - `results/`: preserved results of completed work, in timestamp folders.
+- `raw/` holds temporary intake awaiting processing. Use it only for material
+  suitable for the repository's access level. Retain the origin and processing
+  status in `SOURCES.md`, including for items that remain in Slack #raw,
+  Google Drive or another system. Keep private captures out of public repositories.
 
 ## Source of truth
 
@@ -96,8 +100,8 @@ was performed to fill a template.
 
 ## External owners
 
-Raw data and source captures live in Google Drive: personal material in
-`alvaro.villalbaperez@gmail.com`; Clous material in `avillalba@clous.app`.
+Keep externally owned originals in place. Use separate personal and Clous
+Drive accounts for their respective archives.
 `SOURCES.md` records verified artifact links, source identity, capture status,
 checksums when migrated, and destinations of any unique synthesis. An archived
 copy is preservation evidence, not proof of ingestion.
@@ -123,7 +127,6 @@ with their owning content/component.
 | DECISIONS.md | decisions/ |
 | goals/ and models/goals/ | Canonical Notion goals and ROADMAP.md links |
 | problems/ and models/problems/ | Notion or Linear tasks for actionable problems; relevant dated audits for analytical findings. Preserve original records until their destination is verified. |
-| raw/ | The correct personal or Clous Google Drive |
 | sources/ | SOURCES.md; copied artifacts move to Drive |
 | External reference registries in references/ | REFERENCES.md for the AFS reference catalog |
 | templates/ | The folder that owns the generated content |
@@ -145,5 +148,19 @@ Timestamped: logs, lessons, fixes, audits, plans, results, and existing steering
 or reflection records. Living: facts, decisions, specs, cookbooks, knowledge,
 runbooks, research, and root files.
 
-Every non-obvious claim needs evidence. Record unread or inaccessible sources
-as such in `SOURCES.md` and unresolved understanding in `GAPS.md`.
+## Linking evidence
+
+Cite each non-obvious claim where it appears. Keep a single `REFERENCES.md`
+for navigation and one `SOURCES.md` for provenance. Link each processed source
+to its destination and the destination back to its evidence.
+
+- Within a repository, use a relative link to the owning file or heading.
+- Across repositories, use canonical URLs. Pin the commit for historical evidence.
+- For internal systems, use a stable page, record or artifact link within the
+  same access boundary. Omit private details from public workspaces.
+- For external publications, identify the author or publisher, title, URL and
+  version or retrieval date when the page can change.
+
+After a move, check inbound links, outbound links and fragments. Record unread
+or inaccessible sources as such in `SOURCES.md` and missing understanding in
+`GAPS.md`. A successful link check alone cannot establish that a claim is true.

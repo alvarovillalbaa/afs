@@ -10,12 +10,13 @@ This workspace follows the Agentic FileSystem Standard.
 3. Read `REFERENCES.md`, `SOURCES.md`, and relevant source-of-truth folders: `knowledge/`,
    `cookbooks/`, `runbooks/`, and `research/`.
 4. Read memory folders only when history matters: `logs/`, `lessons/`,
-   `facts/`, `fixes/`, `steers/`, `decisions/`, and `reflections/`.
+   `facts/`, `fixes/`, and `decisions/`.
 
 ## Write Rules
 
-- Keep reference links in `REFERENCES.md` and provenance/capture status in `SOURCES.md`.
-- Keep raw material in the correct personal or Clous Google Drive. Verify a recoverable copy before removing an existing local artifact.
+- Cite evidence beside each non-obvious claim. Use relative links within the repo and stable, access-appropriate links to other repos, internal systems and external publications. Check inbound links after moves.
+- Index reusable links in [References](REFERENCES.md). Record origin, access, processing status and destination in [Sources](SOURCES.md).
+- Use `raw/` only for temporary intake suitable for this workspace. Link to Slack #raw, Drive or other restricted originals in place. Preserve unread material and verify a recoverable copy before removal.
 - Do not create `official-documentation/`.
 - Put live fact records in `facts/<domain>/`, without timestamp folders.
 - Put work results that need to be preserved in `results/YYYY/MM-DD/`.
@@ -29,7 +30,7 @@ This workspace follows the Agentic FileSystem Standard.
 - Organize continuous research in `research/<unit>/`, defining ordered questions, hypotheses, reasoning, method, and evidence/status in each unit's README.
 - Record friction in brief logs and regression prevention with the corresponding fix.
 - Use timestamp folders shaped as `YYYY/MM-DD/` for logs, lessons, fixes,
-  steers, reflections, audits, plans, and results.
+  audits, plans, and results.
 - Keep large root-style Markdown files at the workspace root, not in `context/`.
 - Treat `context/` as a legacy/deprecated path, not an active AFS surface.
 - Preserve unread source links and mark missing understanding in `GAPS.md`; never claim uninspected sources were ingested.

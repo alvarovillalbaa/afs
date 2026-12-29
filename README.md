@@ -15,7 +15,8 @@ folders live in `docs/`.
 - Operational: audits, plans, specs, generated libraries, objects, and results.
 - Source of truth: cookbooks, unique knowledge, runbooks, and continuous research units.
 - References: one `REFERENCES.md`; source provenance: one `SOURCES.md`.
-- Raw material: the correct personal or Clous Google Drive.
+- Use `raw/` for temporary intake, or link to Slack #raw, Drive and other source systems.
+- Cite specific evidence inline and check links after a move. See [References](REFERENCES.md), [Sources](SOURCES.md) and [Gaps](GAPS.md).
 - Goals: Notion (Clous Goals, Clous KPIs/metrics, Personal Goals), guided by `ROADMAP.md`.
 - Problems: Notion or Linear tasks and dated repository audits, not `problems/`.
 - Templates: beside the content they generate.

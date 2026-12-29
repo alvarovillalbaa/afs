@@ -2,7 +2,7 @@ import { after, test } from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
-import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { copyFile, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -37,6 +37,68 @@ test("application profile detects a docs shell while catalogs stay at the instru
   assert.equal(resolveWorkspace(target).profile, "root")
 })
 
+test("root catalogs identify a results-only application and leave standalone ownership intact", async () => {
+  const target = await fixture("afs-results-")
+  for (const name of ["AGENTS.md", "SOURCES.md", "REFERENCES.md", "GAPS.md"]) await writeFile(path.join(target, name), "# Instructions\n")
+  await mkdir(path.join(target, "docs", "lib"), { recursive: true })
+  assert.equal(resolveWorkspace(target).profile, "root")
+  await mkdir(path.join(target, "docs", "results"))
+  assert.equal(resolveWorkspace(target).profile, "docs")
+  await mkdir(path.join(target, "knowledge"))
+  await writeFile(path.join(target, "knowledge", "INDEX.md"), "# Index\n")
+  assert.equal(resolveWorkspace(target).profile, "root")
+})
+
+test("root placement never probes children of a regular docs file", async () => {
+  const target = await fixture("afs-docs-file-")
+  await writeFile(path.join(target, "docs"), "Keep this file\n")
+  run("create", [target, "--mode=root", "--no-git"])
+  run("validate", [target])
+  run("migrate", [target, "--mode=root"])
+  await rm(path.join(target, ".afs-profile.json"))
+  assert.equal(resolveWorkspace(target).profile, "root")
+  assert.equal(await readFile(path.join(target, "docs"), "utf8"), "Keep this file\n")
+})
+
+test("standalone AFS libraries stay at root even when application markers exist", async () => {
+  const parent = await fixture("afs-owner-")
+  for (const name of ["agents-fs", "renamed-workspace"]) {
+    const target = path.join(parent, name)
+    await mkdir(path.join(target, "lib"), { recursive: true })
+    await mkdir(path.join(target, "docs", "knowledge"), { recursive: true })
+    await writeFile(path.join(target, "docs", "knowledge", "INDEX.md"), "# Guide\n")
+    if (name !== "agents-fs") {
+      await mkdir(path.join(target, "knowledge"))
+      await writeFile(path.join(target, "knowledge", "INDEX.md"), "# Owner index\n")
+    }
+    assert.equal(resolveWorkspace(target).profile, "root")
+    run("create", [target, "--no-git"])
+    assert.equal(resolveWorkspace(target).profile, "root")
+    assert.ok(existsSync(path.join(target, "logs")))
+    assert.ok(!existsSync(path.join(target, "docs", "logs")))
+  }
+})
+
+test("unmarked application records use docs and reject duplicates of root registries", async () => {
+  const target = await fixture("afs-catalogued-")
+  await mkdir(path.join(target, "docs", "logs"), { recursive: true })
+  for (const name of ["AGENTS.md", "GAPS.md", "SOURCES.md", "REFERENCES.md"]) {
+    await writeFile(path.join(target, name), "# Existing owner\n")
+  }
+  assert.equal(resolveWorkspace(target).profile, "docs")
+  run("create", [target, "--no-git"])
+  assert.equal(resolveWorkspace(target).profile, "docs")
+  run("validate", [target])
+  for (const name of ["GAPS.md", "SOURCES.md", "REFERENCES.md"]) {
+    await writeFile(path.join(target, "docs", name), "# Duplicate\n")
+  }
+  const result = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
+  assert.equal(result.status, 1)
+  for (const name of ["GAPS.md", "SOURCES.md", "REFERENCES.md"]) {
+    assert.ok(result.stderr.includes("docs/" + name + " must be consolidated"))
+  }
+})
+
 test("fresh root and application profiles create the current contract and preserve existing instructions", async () => {
   for (const mode of ["root", "docs"]) {
     const target = await fixture("afs-contract-")
@@ -45,7 +107,8 @@ test("fresh root and application profiles create the current contract and preser
     assert.equal(await readFile(path.join(target, "AGENTS.md"), "utf8"), "# Existing rules\nPreserve this.\n")
     for (const name of ["REFERENCES.md", "SOURCES.md", "GAPS.md", "ROADMAP.md", "BEHAVIOR.md", "IEP.md"]) assert.ok(existsSync(path.join(target, name)))
     const shell = mode === "docs" ? path.join(target, "docs") : target
-    for (const name of ["raw", "sources", "references", "templates", "goals", "problems", "models/goals", "models/problems", "BRAIN.md", "VISION.md", "FRICTION.md", "PREDICTION.md", "REGRESSIONS.md"]) assert.ok(!existsSync(path.join(shell, name)), name)
+    assert.ok(existsSync(path.join(shell, "raw", "README.md")))
+    for (const name of ["sources", "references", "templates", "goals", "problems", "models/goals", "models/problems", "BRAIN.md", "VISION.md", "FRICTION.md", "PREDICTION.md", "REGRESSIONS.md"]) assert.ok(!existsSync(path.join(shell, name)), name)
     if (mode === "docs") assert.ok(!existsSync(path.join(shell, "AGENTS.md")))
     assert.match(await readFile(path.join(target, "SOURCES.md"), "utf8"), /https:\/\/example.com\/afs/)
     run("validate", [target])
@@ -62,8 +125,8 @@ test("migration preserves text, rebases links, and refuses to discard unread raw
   await writeFile(path.join(target, "README.md"), "[Example](references/example.md)\n")
   await writeFile(path.join(target, "raw", "unread.md"), "Unread source: https://example.com/private\n")
   const first = spawnSync(process.execPath, [script("migrate"), target, "--registry=references/example.md"], { encoding: "utf8" })
-  assert.equal(first.status, 2)
-  assert.match(first.stderr, /raw\/ requires verified/)
+  assert.equal(first.status, 0, first.stderr)
+  run("validate", [target])
   assert.equal(await readFile(path.join(target, "raw", "unread.md"), "utf8"), "Unread source: https://example.com/private\n")
   assert.match(await readFile(path.join(target, "AGENTS.md"), "utf8"), /Keep current rules\.[\s\S]*Unique owner instructions\./)
   assert.match(await readFile(path.join(target, "REFERENCES.md"), "utf8"), /\[Rules\]\(AGENTS.md\)/)
@@ -82,6 +145,111 @@ test("validation rejects a retired surface and research without a unit definitio
   assert.equal(result.status, 1)
   assert.match(result.stderr, /FRICTION.md/)
   assert.match(result.stderr, /research\/unscoped\/README.md/)
+})
+
+test("research units require substantive sections and a subject before dated evidence", async () => {
+  const target = await fixture("afs-research-")
+  run("create", [target, "--mode=docs", "--no-git"])
+  const research = path.join(target, "docs", "research")
+  const definition = [
+    "## Questions and order\n1. Which route loses links?\n2. Can we recover them?",
+    "## Hypotheses\nMoving an index may break its incoming links.",
+    "## Reasoning\nOther files resolve paths relative to their own location.",
+    "## Method\nMove one fixture and compare every link target.",
+    "## Evidence and status\nProposed, awaiting the first run.",
+  ].join("\n\n")
+  const writeUnit = async (unit, text) => {
+    await mkdir(path.join(research, unit), { recursive: true })
+    await writeFile(path.join(research, unit, "README.md"), text)
+  }
+  await writeUnit("navigation", definition)
+  for (const spaces of [1, 2, 3]) {
+    await writeUnit("indent-" + spaces, definition.replace(/^## /gm, " ".repeat(spaces) + "## "))
+  }
+  for (const [unit, example] of [
+    ["fenced-html", "~~~html\n<!--\n~~~"],
+    ["backticks", "```html\n<!--\n```"],
+    ["inline", "The token `<!--` opens a comment."],
+    ["hidden-fence", "<!--\n~~~html\n-->"],
+  ]) {
+    await writeUnit(unit, definition.replace("## Method", example + "\n\n## Method"))
+  }
+  await writeUnit("closing", definition.replace(/^## .+$/gm, (heading) => heading + " ##  "))
+  run("validate", [target])
+  await writeUnit("navigation", definition.replace(/Moving an index.+/, "<!-- pending -->"))
+  await writeUnit("2026", definition)
+  await writeUnit("indented-code", definition.replace(/^## /gm, "    ## "))
+  await writeUnit("example", "~~~~md\n" + definition + "\n~~~~\n")
+  await writeUnit("commented", "<!--\n" + definition + "\n-->")
+  await writeUnit("unordered", definition.replace(/^\d+\./gm, "-"))
+  await writeUnit("headings", definition.replace(/Move one fixture.+/, "### Follow up"))
+  await writeUnit("translated", definition.replace("1. Which", "### Questions\n\n1) Which"))
+  const result = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /nonempty Hypotheses/)
+  assert.match(result.stderr, /subject-based unit/)
+  assert.match(result.stderr, /indented-code\/README\.md needs a nonempty Hypotheses/)
+  assert.match(result.stderr, /example\/README\.md needs a nonempty Hypotheses/)
+  assert.match(result.stderr, /commented\/README\.md needs a nonempty Hypotheses/)
+  assert.match(result.stderr, /unordered\/README\.md needs numbered questions/)
+  assert.match(result.stderr, /headings\/README\.md needs a nonempty Method/)
+  assert.doesNotMatch(result.stderr, /translated\/README/)
+})
+
+test("nested folder owners exclude preserved raw evidence and vendor files", async () => {
+  const target = await fixture("afs-nested-")
+  run("create", [target, "--mode=docs", "--no-git"])
+  for (const folder of ["docs/raw", "vendor", "src/widgets"]) {
+    await mkdir(path.join(target, folder), { recursive: true })
+    for (const file of ["DECISIONS.md", "RUNBOOK.md"]) await writeFile(path.join(target, folder, file), "Retained\n")
+  }
+  const result = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /src\/widgets\/RUNBOOK.md belongs in docs\/runbooks/)
+  assert.match(result.stderr, /src\/widgets\/DECISIONS.md belongs in docs\/decisions/)
+  assert.doesNotMatch(result.stderr, /vendor|raw/)
+})
+
+test("friction history gets one brief log entry linking to the complete account", async () => {
+  const target = await fixture("afs-friction-")
+  const history = "Long account\nwith details\nand a final observation."
+  await writeFile(path.join(target, "FRICTION.md"), history)
+  run("migrate", [target])
+  run("migrate", [target])
+  const files = await readdir(path.join(target, "logs"), { recursive: true })
+  const source = path.join(target, "logs", files.find(file => file.endsWith("changes.md")))
+  const entry = await readFile(source, "utf8")
+  assert.equal(entry.trim().split("\n").length, 1)
+  const [, link, anchor] = entry.match(/\(([^#]+)#([^)]+)\)/)
+  const result = await readFile(path.resolve(path.dirname(source), link), "utf8")
+  assert.ok(result.includes(history))
+  assert.ok(result.includes(`id="${anchor}"`))
+})
+
+test("friction log blockers leave linked sources and directory mappings retryable", async () => {
+  for (const blocked of ["symlink", "invalid text", "directory"]) {
+    const target = await fixture("afs-log-check-")
+    const logs = path.join(target, "logs")
+    const iso = new Date().toISOString()
+    const file = path.join(logs, iso.slice(0, 4), iso.slice(5, 10), "changes.md")
+    if (blocked === "symlink") await symlink(await fixture("afs-outside-"), logs)
+    else if (blocked === "directory") await mkdir(file, { recursive: true })
+    else {
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, Buffer.from([255]))
+    }
+    await mkdir(path.join(target, "cookbook"))
+    await writeFile(path.join(target, "cookbook", "guide.md"), "# Guide\n")
+    await writeFile(path.join(target, "FRICTION.md"), "[Guide](cookbook/guide.md)\n")
+    const result = spawnSync(process.execPath, [script("migrate"), target], { encoding: "utf8" })
+    assert.notEqual(result.status, 0)
+    assert.ok(existsSync(path.join(target, "cookbook", "guide.md")))
+    assert.ok(!existsSync(path.join(target, "results")))
+    await rm(logs, { recursive: true })
+    run("migrate", [target])
+    assert.ok(existsSync(path.join(target, "cookbooks", "guide.md")))
+    assert.equal((await readFile(file, "utf8")).trim().split("\n").length, 1)
+  }
 })
 
 test("migration never traverses symlinked registry or legacy directory roots", async () => {
@@ -229,7 +397,7 @@ test("application instructions prefix owned folders and source URL entries match
   const target = await fixture("afs-profile-instructions-")
   run("create", [target, "--mode=docs", "--no-git", "https://example.com/afs-v2"])
   const instructions = await readFile(path.join(target, "AGENTS.md"), "utf8")
-  for (const folder of ["knowledge", "facts", "research", "cookbooks", "results"]) assert.match(instructions, new RegExp('`docs/' + folder + '/'))
+  for (const folder of ["knowledge", "facts", "research", "cookbooks", "results", "raw"]) assert.match(instructions, new RegExp('`docs/' + folder + '/'))
   run("create", [target, "--mode=docs", "--no-git", "https://example.com/afs"])
   const registry = await readFile(path.join(target, "SOURCES.md"), "utf8")
   assert.match(registry, /https:\/\/example.com\/afs \(recorded/)
@@ -352,6 +520,21 @@ test("validation checks root legacy documentation, domain lesson dates and all u
   assert.doesNotMatch(result.stdout, /2026\/11-18\/dated\.md should/)
 })
 
+test("history checks the calendar prefix even for nested evidence and skips navigation", async () => {
+  const target = await fixture("afs-history-")
+  run("create", [target, "--mode=docs", "--no-git"])
+  const misplaced = ["audits/2026/2026-03-01/report.md", "results/2026-04-06/check.json",
+    "fixes/2025/02-29/message.txt", "lessons/api/2026/04-31/item.md", "logs/2026/02-01"]
+  for (const name of [...misplaced, "plans/index.md", "results/2024/02-29/bundle/data.json"]) {
+    const file = path.join(target, "docs", name)
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFile(file, "Evidence\n")
+  }
+  const output = run("validate", [target])
+  for (const name of misplaced) assert.ok(output.includes(name + " should"), output)
+  assert.doesNotMatch(output, /index\.md should|2024\/02-29/)
+})
+
 test("reference-style definitions keep entry anchors, fragments and optional titles", async () => {
   const target = await fixture("afs-reference-definitions-")
   await mkdir(path.join(target, "references"))
@@ -377,6 +560,7 @@ test("legacy docs detection persists across blocked migration retries", async ()
   const target = await fixture("afs-persistent-docs-profile-")
   await mkdir(path.join(target, "docs", "raw"), { recursive: true })
   for (const name of ["AGENTS.md", "BRAIN.md", "GAPS.md"]) await writeFile(path.join(target, "docs", name), `Legacy ${name}\n`)
+  await mkdir(path.join(target, "docs", "goals"))
   const source = path.join(target, "docs", "raw", "source.md")
   await writeFile(source, "Keep unread source\n")
   const first = spawnSync(process.execPath, [script("migrate"), target], { encoding: "utf8" })
@@ -385,10 +569,11 @@ test("legacy docs detection persists across blocked migration retries", async ()
   assert.deepEqual(JSON.parse(await readFile(path.join(target, ".afs-profile.json"), "utf8")), { version: 1, profile: "docs" })
   const second = spawnSync(process.execPath, [script("migrate"), target], { encoding: "utf8" })
   assert.equal(second.status, 2)
-  assert.match(second.stderr, /raw\/ requires verified/)
+  assert.match(second.stderr, /goals\/ requires verified/)
   const validation = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
   assert.equal(validation.status, 1)
-  assert.match(validation.stderr, /raw\//)
+  assert.match(validation.stderr, /goals\//)
+  assert.doesNotMatch(validation.stderr, /raw\//)
   assert.equal(await readFile(source, "utf8"), "Keep unread source\n")
 })
 
