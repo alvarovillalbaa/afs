@@ -6,7 +6,7 @@ Use the Agentic FileSystem Standard as the durable context model.
 
 - Root intent pages: `AGENTS.md`, `COMPANY.md`, `PRODUCT.md`, `ROADMAP.md`, `LOOPS.md`,
   `TASTE.md`, and `GAPS.md`.
-- Source registry: `SOURCES.md`; reference catalog: `REFERENCES.md`; raw artifacts: Google Drive.
+- Read `SOURCES.md` for provenance and `REFERENCES.md` for navigation. Intake can be in `raw/`, Slack #raw, Drive or another approved system.
 - Knowledge pages that mirror `knowledge/`, `cookbooks/`, `runbooks/`, and
   `research/`.
 - Living facts in `facts/<domain>/` and decisions in `decisions/`.

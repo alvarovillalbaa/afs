@@ -1,6 +1,6 @@
 # Maintenance and Validation
 
-Last updated: 2026-10-10
+Last updated: 2026-12-29
 
 ## Create
 
@@ -22,19 +22,26 @@ used to detect it, so retries and validation keep checking the same shell.
 ## Validate
 
 `npm run afs:validate -- .` checks the detected AFS shell. It rejects removed
-root files and global raw, source, goal, problem, and template surfaces. External reference registries must be consolidated after review; native technical guides may remain.
+root files and global source, goal, problem, and template surfaces. It accepts
+temporary intake under `raw/`. External reference registries require review
+before consolidation. Native technical guides may remain.
 It requires root `AGENTS.md`, `REFERENCES.md`, `SOURCES.md`, and `GAPS.md`.
 Each research unit must define ordered questions, hypotheses, reasoning, method,
 and evidence/status. Missing optional shell folders and undated history produce
-warnings; a warning is not proof of completed migration.
+warnings. Review nested `RUNBOOK.md` and `DECISIONS.md` failures with the
+owning folder before moving them. The validator skips hidden directories,
+dependencies, build output, fixtures and preserved AFS evidence.
 
 ## Migrate
 
 `npm run afs:migrate -- .` consolidates obsolete root files and text registries
 without overwriting content. Conflicting names receive a migration suffix.
-The command reports blockers for raw/binary material needing verified Drive
+The command leaves `raw/` untouched, including unread or binary captures.
+It reports blockers for legacy source material needing verified Drive
 export, goals needing Notion routing, problems needing a verified Notion/Linear task or dated audit, or templates needing a content owner.
-Review these blockers; do not treat a partial migration as complete.
+Review these blockers before treating migration as complete. For historical
+friction, migration appends a short link to the daily log and preserves the
+full text in a dated result.
 
 Registry content is selected explicitly after review, for example:
 `npm run afs:migrate -- . --registry=references/external-links.md`.

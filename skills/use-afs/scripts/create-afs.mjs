@@ -403,10 +403,10 @@ async function main() {
   }
 
   for (const template of rootTemplates) {
-    if (template === "AGENTS.md") {
+    if (["AGENTS.md", "GAPS.md"].includes(template)) {
       const prefix = placement.profile === "docs" ? "docs/" : ""
       const content = (await readFile(path.join(skillDir, "templates", "root", template), "utf8"))
-        .replace(/`((?:knowledge|cookbooks|runbooks|research|logs|lessons|facts|fixes|steers|decisions|reflections|results|audits|plans|specs)\/[^`]*)`/g, (_, folder) => `\`${prefix}${folder}\``)
+        .replace(/`((?:raw|knowledge|cookbooks|runbooks|research|logs|lessons|facts|fixes|steers|decisions|reflections|results|audits|plans|specs)\/[^`]*)`/g, (_, folder) => `\`${prefix}${folder}\``)
       await writeIfMissing(path.join(instructionRoot, template), content, created)
       continue
     }

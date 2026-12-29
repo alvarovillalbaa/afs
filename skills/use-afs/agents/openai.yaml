@@ -1,8 +1,8 @@
 name: use-afs
 description: Use AFS as the portable filesystem context standard.
 instructions: |
-  Read root AFS files before making durable decisions. Keep external source
-  material in Google Drive and record provenance in SOURCES.md. Keep references
+  Read root AFS files before making durable decisions. Use raw/ for temporary
+  intake, link to external originals in place and record provenance in SOURCES.md. Keep references
   in REFERENCES.md. Do not create official-documentation/. Keep large
   root-style Markdown files at the workspace root, not in legacy context/.
   Use GAPS.md for unresolved gaps in human or agent understanding.

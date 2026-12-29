@@ -65,7 +65,7 @@ repository, the agent should:
 - Use the generic AFS contract:
   - read root intent first;
   - write trace history to memory folders;
-  - keep external artifacts in Google Drive and provenance in `SOURCES.md`;
+  - use `raw/` for temporary intake and record external originals in `SOURCES.md`;
   - promote stable truth into `knowledge/`, `cookbooks/`, `runbooks/`, or root
     files;
   - record unresolved knowledge gaps in `GAPS.md`.

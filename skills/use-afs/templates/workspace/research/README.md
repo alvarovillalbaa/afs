@@ -1,6 +1,6 @@
 # Continuous Research
 
-Last updated: 2026-10-10
+Last updated: 2026-12-29
 
 Use one folder per research unit. Each unit's README.md contains these sections:
 
@@ -12,4 +12,7 @@ Use one folder per research unit. Each unit's README.md contains these sections:
 
 State the owner, scope, evidence criteria, review/stopping conditions, current
 results, and next question when known. Mark missing human input explicitly.
-Keep copied source material in Drive and its provenance in SOURCES.md.
+Number the questions in investigation order. State what evidence would change
+each hypothesis. Cite the observations next to the claims they support and link
+back to the source records in the repository's SOURCES.md. Keep dated evidence
+inside its unit or link to preserved results.

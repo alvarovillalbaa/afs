@@ -2,7 +2,7 @@ import { after, test } from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
-import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { copyFile, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -45,7 +45,8 @@ test("fresh root and application profiles create the current contract and preser
     assert.equal(await readFile(path.join(target, "AGENTS.md"), "utf8"), "# Existing rules\nPreserve this.\n")
     for (const name of ["REFERENCES.md", "SOURCES.md", "GAPS.md", "ROADMAP.md", "BEHAVIOR.md", "IEP.md"]) assert.ok(existsSync(path.join(target, name)))
     const shell = mode === "docs" ? path.join(target, "docs") : target
-    for (const name of ["raw", "sources", "references", "templates", "goals", "problems", "models/goals", "models/problems", "BRAIN.md", "VISION.md", "FRICTION.md", "PREDICTION.md", "REGRESSIONS.md"]) assert.ok(!existsSync(path.join(shell, name)), name)
+    assert.ok(existsSync(path.join(shell, "raw", "README.md")))
+    for (const name of ["sources", "references", "templates", "goals", "problems", "models/goals", "models/problems", "BRAIN.md", "VISION.md", "FRICTION.md", "PREDICTION.md", "REGRESSIONS.md"]) assert.ok(!existsSync(path.join(shell, name)), name)
     if (mode === "docs") assert.ok(!existsSync(path.join(shell, "AGENTS.md")))
     assert.match(await readFile(path.join(target, "SOURCES.md"), "utf8"), /https:\/\/example.com\/afs/)
     run("validate", [target])
@@ -62,8 +63,8 @@ test("migration preserves text, rebases links, and refuses to discard unread raw
   await writeFile(path.join(target, "README.md"), "[Example](references/example.md)\n")
   await writeFile(path.join(target, "raw", "unread.md"), "Unread source: https://example.com/private\n")
   const first = spawnSync(process.execPath, [script("migrate"), target, "--registry=references/example.md"], { encoding: "utf8" })
-  assert.equal(first.status, 2)
-  assert.match(first.stderr, /raw\/ requires verified/)
+  assert.equal(first.status, 0, first.stderr)
+  run("validate", [target])
   assert.equal(await readFile(path.join(target, "raw", "unread.md"), "utf8"), "Unread source: https://example.com/private\n")
   assert.match(await readFile(path.join(target, "AGENTS.md"), "utf8"), /Keep current rules\.[\s\S]*Unique owner instructions\./)
   assert.match(await readFile(path.join(target, "REFERENCES.md"), "utf8"), /\[Rules\]\(AGENTS.md\)/)
@@ -82,6 +83,61 @@ test("validation rejects a retired surface and research without a unit definitio
   assert.equal(result.status, 1)
   assert.match(result.stderr, /FRICTION.md/)
   assert.match(result.stderr, /research\/unscoped\/README.md/)
+})
+
+test("research units require substantive sections and a subject before dated evidence", async () => {
+  const target = await fixture("afs-research-")
+  run("create", [target, "--mode=docs", "--no-git"])
+  const research = path.join(target, "docs", "research")
+  const definition = [
+    "## Questions and order\n1. Which route loses links?\n2. Can we recover them?",
+    "## Hypotheses\nMoving an index may break its incoming links.",
+    "## Reasoning\nOther files resolve paths relative to their own location.",
+    "## Method\nMove one fixture and compare every link target.",
+    "## Evidence and status\nProposed, awaiting the first run.",
+  ].join("\n\n")
+  const writeUnit = async (unit, text) => {
+    await mkdir(path.join(research, unit), { recursive: true })
+    await writeFile(path.join(research, unit, "README.md"), text)
+  }
+  await writeUnit("navigation", definition)
+  run("validate", [target])
+  await writeUnit("navigation", definition.replace(/Moving an index.+/, "<!-- pending -->"))
+  await writeUnit("2026", definition)
+  const result = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /nonempty Hypotheses/)
+  assert.match(result.stderr, /subject-based unit/)
+})
+
+test("nested folder owners exclude preserved raw evidence and vendor files", async () => {
+  const target = await fixture("afs-nested-")
+  run("create", [target, "--mode=docs", "--no-git"])
+  for (const folder of ["docs/raw", "vendor", "src/widgets"]) {
+    await mkdir(path.join(target, folder), { recursive: true })
+    for (const file of ["DECISIONS.md", "RUNBOOK.md"]) await writeFile(path.join(target, folder, file), "Retained\n")
+  }
+  const result = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /src\/widgets\/RUNBOOK.md belongs in docs\/runbooks/)
+  assert.match(result.stderr, /src\/widgets\/DECISIONS.md belongs in docs\/decisions/)
+  assert.doesNotMatch(result.stderr, /vendor|raw/)
+})
+
+test("friction history gets one brief log entry linking to the complete account", async () => {
+  const target = await fixture("afs-friction-")
+  const history = "Long account\nwith details\nand a final observation."
+  await writeFile(path.join(target, "FRICTION.md"), history)
+  run("migrate", [target])
+  run("migrate", [target])
+  const files = await readdir(path.join(target, "logs"), { recursive: true })
+  const source = path.join(target, "logs", files.find(file => file.endsWith("changes.md")))
+  const entry = await readFile(source, "utf8")
+  assert.equal(entry.trim().split("\n").length, 1)
+  const [, link, anchor] = entry.match(/\(([^#]+)#([^)]+)\)/)
+  const result = await readFile(path.resolve(path.dirname(source), link), "utf8")
+  assert.ok(result.includes(history))
+  assert.ok(result.includes(`id="${anchor}"`))
 })
 
 test("migration never traverses symlinked registry or legacy directory roots", async () => {
@@ -229,7 +285,7 @@ test("application instructions prefix owned folders and source URL entries match
   const target = await fixture("afs-profile-instructions-")
   run("create", [target, "--mode=docs", "--no-git", "https://example.com/afs-v2"])
   const instructions = await readFile(path.join(target, "AGENTS.md"), "utf8")
-  for (const folder of ["knowledge", "facts", "research", "cookbooks", "results"]) assert.match(instructions, new RegExp('`docs/' + folder + '/'))
+  for (const folder of ["knowledge", "facts", "research", "cookbooks", "results", "raw"]) assert.match(instructions, new RegExp('`docs/' + folder + '/'))
   run("create", [target, "--mode=docs", "--no-git", "https://example.com/afs"])
   const registry = await readFile(path.join(target, "SOURCES.md"), "utf8")
   assert.match(registry, /https:\/\/example.com\/afs \(recorded/)
@@ -377,6 +433,7 @@ test("legacy docs detection persists across blocked migration retries", async ()
   const target = await fixture("afs-persistent-docs-profile-")
   await mkdir(path.join(target, "docs", "raw"), { recursive: true })
   for (const name of ["AGENTS.md", "BRAIN.md", "GAPS.md"]) await writeFile(path.join(target, "docs", name), `Legacy ${name}\n`)
+  await mkdir(path.join(target, "docs", "goals"))
   const source = path.join(target, "docs", "raw", "source.md")
   await writeFile(source, "Keep unread source\n")
   const first = spawnSync(process.execPath, [script("migrate"), target], { encoding: "utf8" })
@@ -385,10 +442,11 @@ test("legacy docs detection persists across blocked migration retries", async ()
   assert.deepEqual(JSON.parse(await readFile(path.join(target, ".afs-profile.json"), "utf8")), { version: 1, profile: "docs" })
   const second = spawnSync(process.execPath, [script("migrate"), target], { encoding: "utf8" })
   assert.equal(second.status, 2)
-  assert.match(second.stderr, /raw\/ requires verified/)
+  assert.match(second.stderr, /goals\/ requires verified/)
   const validation = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
   assert.equal(validation.status, 1)
-  assert.match(validation.stderr, /raw\//)
+  assert.match(validation.stderr, /goals\//)
+  assert.doesNotMatch(validation.stderr, /raw\//)
   assert.equal(await readFile(source, "utf8"), "Keep unread source\n")
 })
 

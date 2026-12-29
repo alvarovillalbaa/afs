@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readdir, readFile, stat } from "node:fs/promises"
+import { readdir, readFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import path from "node:path"
 import { removedDirs, removedRootFiles, resolveWorkspace, safePath, standardDirs } from "./standard.mjs"
@@ -23,7 +23,25 @@ async function main() {
     const info = await safePath(instructionRoot, path.join(instructionRoot, file))
     if (!info) errors.push(`${file} is required at the repository root.`)
     else if (!info.isFile()) errors.push(`${file} must be a regular file at the repository root.`)
+    else if (!(await readFile(path.join(instructionRoot, file), "utf8")).trim()) errors.push(`${file} is empty.`)
   }
+  // Inspect maintained folder docs, leaving captured evidence and dependencies alone.
+  const excluded = new Set(["node_modules", "vendor", "dist", "build", "coverage", "fixtures", "testdata"])
+  const preserved = new Set(["raw", "archive", "audits", "results", "logs", "sources", "official-documentation"])
+  async function checkFolderDocs(directory) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name)
+      if (entry.isDirectory()) {
+        if (entry.name.startsWith(".") || excluded.has(entry.name)) continue
+        if (directory === target && preserved.has(entry.name)) continue
+        await checkFolderDocs(file)
+      } else if (entry.isFile() && directory !== instructionRoot && directory !== target) {
+        const owner = entry.name === "RUNBOOK.md" ? "runbooks" : entry.name === "DECISIONS.md" ? "decisions" : null
+        if (owner) errors.push(`${path.relative(instructionRoot, file)} belongs in ${path.relative(instructionRoot, path.join(target, owner))}/.`)
+      }
+    }
+  }
+  await checkFolderDocs(instructionRoot)
   async function checkLessons(root, parts = []) {
     if (!existsSync(root)) return
     await safePath(instructionRoot, root)
@@ -38,7 +56,9 @@ async function main() {
   }
   await checkLessons(path.join(target, "lessons"))
   for (const dir of standardDirs) {
-    if (!existsSync(path.join(target, dir))) warnings.push(`${dir}/ is recommended in a complete AFS shell.`)
+    const info = await safePath(instructionRoot, path.join(target, dir))
+    if (!info) warnings.push(`${dir}/ is recommended in a complete AFS shell.`)
+    else if (!info.isDirectory()) errors.push(`${dir}/ must be a directory.`)
   }
   for (const dir of ["logs", "fixes", "steers", "reflections", "audits", "plans", "results"]) {
     if (!existsSync(path.join(target, dir))) continue
@@ -56,17 +76,23 @@ async function main() {
         errors.push(`research/${entry.name} must belong to a research unit folder.`)
       }
       if (!entry.isDirectory()) continue
+      if (/^\d{4}(?:-\d{2}-\d{2})?$/.test(entry.name)) {
+        errors.push(`research/${entry.name} needs a subject-based unit. Keep dated evidence inside the unit.`)
+      }
       const definition = path.join(research, entry.name, "README.md")
       await safePath(instructionRoot, definition)
       if (!existsSync(definition)) {
         errors.push(`research/${entry.name}/README.md must define the research unit.`)
         continue
       }
-      const text = await readFile(definition, "utf8")
+      const text = (await readFile(definition, "utf8")).replace(/<!--[\s\S]*?-->/g, "")
+      const sections = text.split(/^##[ \t]+/m).slice(1)
       for (const heading of ["Questions and order", "Hypotheses", "Reasoning", "Method", "Evidence and status"]) {
-        if (!text.includes(`## ${heading}`)) errors.push(`research/${entry.name}/README.md needs a ${heading} section.`)
+        const section = sections.find((part) => part.split("\n", 1)[0].trim() === heading)
+        if (!section?.split("\n").slice(1).join("\n").trim()) {
+          errors.push(`research/${entry.name}/README.md needs a nonempty ${heading} section.`)
+        }
       }
-      if ((await stat(definition)).size === 0) errors.push(`${definition} is empty.`)
     }
   }
   for (const warning of warnings) console.log(`Warning: ${warning}`)
