@@ -6,16 +6,32 @@ import { removedDirs, removedRootFiles, resolveWorkspace, safePath, standardDirs
 
 function researchSections(markdown) {
   let fence
-  const lines = markdown.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split(/\r?\n/)
-  const text = lines.filter((line) => {
+  let comment = false
+  const lines = []
+  for (let line of markdown.split(/\r?\n/)) {
     const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
     if (fence) {
       if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined
-      return false
+      continue
     }
-    if (marker) fence = marker[1]
-    return !marker && !/^ {0,3}#{3,6}(?:\s|$)/.test(line)
-  }).join("\n")
+    if (comment) {
+      const end = line.indexOf("-->")
+      if (end < 0) continue
+      comment = false
+      line = line.slice(end + 3)
+    } else if (marker) {
+      fence = marker[1]
+      continue
+    } else if (/^(?: {4}|\t)/.test(line)) continue
+    // A literal comment opener in inline code cannot hide later sections.
+    line = line.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--.*?(-->|$)/g, (token, code, close) => {
+      if (code) return token
+      comment = !close
+      return ""
+    })
+    if (!/^ {0,3}#{3,6}(?:\s|$)/.test(line)) lines.push(line)
+  }
+  const text = lines.join("\n")
   return text.split(/^ {0,3}##[ \t]+/m).slice(1)
 }
 

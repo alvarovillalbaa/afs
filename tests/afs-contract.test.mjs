@@ -166,12 +166,21 @@ test("research units require substantive sections and a subject before dated evi
   for (const spaces of [1, 2, 3]) {
     await writeUnit("indent-" + spaces, definition.replace(/^## /gm, " ".repeat(spaces) + "## "))
   }
+  for (const [unit, example] of [
+    ["fenced-html", "~~~html\n<!--\n~~~"],
+    ["backticks", "```html\n<!--\n```"],
+    ["inline", "The token `<!--` opens a comment."],
+    ["hidden-fence", "<!--\n~~~html\n-->"],
+  ]) {
+    await writeUnit(unit, definition.replace("## Method", example + "\n\n## Method"))
+  }
   await writeUnit("closing", definition.replace(/^## .+$/gm, (heading) => heading + " ##  "))
   run("validate", [target])
   await writeUnit("navigation", definition.replace(/Moving an index.+/, "<!-- pending -->"))
   await writeUnit("2026", definition)
   await writeUnit("indented-code", definition.replace(/^## /gm, "    ## "))
   await writeUnit("example", "~~~~md\n" + definition + "\n~~~~\n")
+  await writeUnit("commented", "<!--\n" + definition + "\n-->")
   await writeUnit("unordered", definition.replace(/^\d+\./gm, "-"))
   await writeUnit("headings", definition.replace(/Move one fixture.+/, "### Follow up"))
   await writeUnit("translated", definition.replace("1. Which", "### Questions\n\n1) Which"))
@@ -181,6 +190,7 @@ test("research units require substantive sections and a subject before dated evi
   assert.match(result.stderr, /subject-based unit/)
   assert.match(result.stderr, /indented-code\/README\.md needs a nonempty Hypotheses/)
   assert.match(result.stderr, /example\/README\.md needs a nonempty Hypotheses/)
+  assert.match(result.stderr, /commented\/README\.md needs a nonempty Hypotheses/)
   assert.match(result.stderr, /unordered\/README\.md needs numbered questions/)
   assert.match(result.stderr, /headings\/README\.md needs a nonempty Method/)
   assert.doesNotMatch(result.stderr, /translated\/README/)
