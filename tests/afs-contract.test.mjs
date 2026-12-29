@@ -37,6 +37,18 @@ test("application profile detects a docs shell while catalogs stay at the instru
   assert.equal(resolveWorkspace(target).profile, "root")
 })
 
+test("root catalogs identify a results-only application and leave standalone ownership intact", async () => {
+  const target = await fixture("afs-results-")
+  for (const name of ["AGENTS.md", "SOURCES.md", "REFERENCES.md", "GAPS.md"]) await writeFile(path.join(target, name), "# Instructions\n")
+  await mkdir(path.join(target, "docs", "lib"), { recursive: true })
+  assert.equal(resolveWorkspace(target).profile, "root")
+  await mkdir(path.join(target, "docs", "results"))
+  assert.equal(resolveWorkspace(target).profile, "docs")
+  await mkdir(path.join(target, "knowledge"))
+  await writeFile(path.join(target, "knowledge", "INDEX.md"), "# Index\n")
+  assert.equal(resolveWorkspace(target).profile, "root")
+})
+
 test("standalone AFS libraries stay at root even when application markers exist", async () => {
   const parent = await fixture("afs-owner-")
   for (const name of ["agents-fs", "renamed-workspace"]) {
@@ -143,10 +155,18 @@ test("research units require substantive sections and a subject before dated evi
   run("validate", [target])
   await writeUnit("navigation", definition.replace(/Moving an index.+/, "<!-- pending -->"))
   await writeUnit("2026", definition)
+  await writeUnit("example", "~~~~md\n" + definition + "\n~~~~\n")
+  await writeUnit("unordered", definition.replace(/^\d+\./gm, "-"))
+  await writeUnit("headings", definition.replace(/Move one fixture.+/, "### Follow up"))
+  await writeUnit("translated", definition.replace("1. Which", "### Questions\n\n1) Which"))
   const result = spawnSync(process.execPath, [script("validate"), target], { encoding: "utf8" })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /nonempty Hypotheses/)
   assert.match(result.stderr, /subject-based unit/)
+  assert.match(result.stderr, /example\/README\.md needs a nonempty Hypotheses/)
+  assert.match(result.stderr, /unordered\/README\.md needs numbered questions/)
+  assert.match(result.stderr, /headings\/README\.md needs a nonempty Method/)
+  assert.doesNotMatch(result.stderr, /translated\/README/)
 })
 
 test("nested folder owners exclude preserved raw evidence and vendor files", async () => {
@@ -445,6 +465,21 @@ test("validation checks root legacy documentation, domain lesson dates and all u
   for (const name of ["notes.txt", "evidence.csv", "source.pdf"]) assert.ok(result.stderr.includes(name))
   assert.match(result.stdout, /lessons\/domain\/undated.md should/)
   assert.doesNotMatch(result.stdout, /2026\/11-18\/dated\.md should/)
+})
+
+test("history checks the calendar prefix even for nested evidence and skips navigation", async () => {
+  const target = await fixture("afs-history-")
+  run("create", [target, "--mode=docs", "--no-git"])
+  const misplaced = ["audits/2026/2026-03-01/report.md", "results/2026-04-06/check.json",
+    "fixes/2025/02-29/message.txt", "lessons/api/2026/04-31/item.md", "logs/2026/02-01"]
+  for (const name of [...misplaced, "plans/index.md", "results/2024/02-29/bundle/data.json"]) {
+    const file = path.join(target, "docs", name)
+    await mkdir(path.dirname(file), { recursive: true })
+    await writeFile(file, "Evidence\n")
+  }
+  const output = run("validate", [target])
+  for (const name of misplaced) assert.ok(output.includes(name + " should"), output)
+  assert.doesNotMatch(output, /index\.md should|2024\/02-29/)
 })
 
 test("reference-style definitions keep entry anchors, fragments and optional titles", async () => {

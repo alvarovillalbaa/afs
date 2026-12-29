@@ -4,6 +4,28 @@ import { existsSync } from "node:fs"
 import path from "node:path"
 import { removedDirs, removedRootFiles, resolveWorkspace, safePath, standardDirs } from "./standard.mjs"
 
+function researchSections(markdown) {
+  let fence
+  const lines = markdown.replace(/<!--[\s\S]*?(?:-->|$)/g, "").split(/\r?\n/)
+  const text = lines.filter((line) => {
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+    if (fence) {
+      if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined
+      return false
+    }
+    if (marker) fence = marker[1]
+    return !marker && !/^ {0,3}#{3,6}(?:\s|$)/.test(line)
+  }).join("\n")
+  return text.split(/^##[ \t]+/m).slice(1)
+}
+
+function datedPrefix(year, day) {
+  if (!/^\d{4}$/.test(year) || !/^\d{2}-\d{2}$/.test(day)) return false
+  const iso = year + "-" + day
+  const date = new Date(iso + "T00:00:00Z")
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso)
+}
+
 async function main() {
   const args = process.argv.slice(2)
   const { target, instructionRoot, profile } = resolveWorkspace(args.find((arg) => !arg.startsWith("--")), args.find((arg) => arg.startsWith("--mode="))?.slice(7))
@@ -47,31 +69,27 @@ async function main() {
     }
   }
   await checkFolderDocs(instructionRoot)
-  async function checkLessons(root, parts = []) {
-    if (!existsSync(root)) return
-    await safePath(instructionRoot, root)
-    for (const entry of await readdir(root, { withFileTypes: true })) {
+  async function checkHistory(dir, parts = []) {
+    const directory = path.join(target, dir, ...parts)
+    const domain = dir === "lessons" ? 1 : 0
+    const owner = domain ? "lessons/<domain>" : dir
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue
       const next = [...parts, entry.name]
-      if (entry.isDirectory()) await checkLessons(path.join(root, entry.name), next)
-      else if (entry.isFile() && entry.name.endsWith(".md") && !["README.md", "INDEX.md"].includes(entry.name) &&
-          !(next.length >= 4 && /^\d{4}$/.test(next[1]) && /^\d{2}-\d{2}$/.test(next[2]))) {
-        warnings.push(`lessons/${next.join("/")} should be under lessons/<domain>/YYYY/MM-DD/.`)
+      if (entry.isDirectory()) {
+        // Everything within a valid day belongs to the same evidence bundle.
+        if (next.length === domain + 2 && datedPrefix(next[domain], next[domain + 1])) continue
+        await checkHistory(dir, next)
+      } else if (entry.isFile() && !/^(?:README|INDEX)\.md$/i.test(entry.name)) {
+        warnings.push(`${dir}/${next.join("/")} should be under ${owner}/YYYY/MM-DD/.`)
       }
     }
   }
-  await checkLessons(path.join(target, "lessons"))
   for (const dir of standardDirs) {
     const info = await safePath(instructionRoot, path.join(target, dir))
     if (!info) warnings.push(`${dir}/ is recommended in a complete AFS shell.`)
     else if (!info.isDirectory()) errors.push(`${dir}/ must be a directory.`)
-  }
-  for (const dir of ["logs", "fixes", "audits", "plans", "results"]) {
-    if (!existsSync(path.join(target, dir))) continue
-    for (const entry of await readdir(path.join(target, dir), { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.endsWith(".md") && !["README.md", "INDEX.md"].includes(entry.name)) {
-        warnings.push(`${dir}/${entry.name} should be under ${dir}/YYYY/MM-DD/.`)
-      }
-    }
+    else if (["lessons", "logs", "fixes", "audits", "plans", "results"].includes(dir)) await checkHistory(dir)
   }
   const research = path.join(target, "research")
   if (existsSync(research)) {
@@ -90,12 +108,14 @@ async function main() {
         errors.push(`research/${entry.name}/README.md must define the research unit.`)
         continue
       }
-      const text = (await readFile(definition, "utf8")).replace(/<!--[\s\S]*?-->/g, "")
-      const sections = text.split(/^##[ \t]+/m).slice(1)
+      const sections = researchSections(await readFile(definition, "utf8"))
       for (const heading of ["Questions and order", "Hypotheses", "Reasoning", "Method", "Evidence and status"]) {
         const section = sections.find((part) => part.split("\n", 1)[0].trim() === heading)
-        if (!section?.split("\n").slice(1).join("\n").trim()) {
+        const body = section?.split("\n").slice(1).join("\n").trim()
+        if (!body) {
           errors.push(`research/${entry.name}/README.md needs a nonempty ${heading} section.`)
+        } else if (heading === "Questions and order" && !/^ {0,3}\d+[.)][ \t]+\S/m.test(body)) {
+          errors.push(`research/${entry.name}/README.md needs numbered questions in investigation order.`)
         }
       }
     }

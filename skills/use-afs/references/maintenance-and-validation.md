@@ -13,8 +13,9 @@ authorizes repository publication.
 New installs record their placement in `.afs-profile.json`. Detection also
 gives an unmarked `agents-fs` directory or root knowledge index priority over
 application hints like `lib/`. An existing docs knowledge index, a legacy docs
-instruction shell, or all four root registries and instructions alongside
-`docs/logs/`, `docs/audits/` or `docs/research/` identify an application shell.
+instruction shell, or the three root catalogs and `AGENTS.md` alongside a
+standard folder such as `docs/results/` identify an application shell.
+`docs/lib/` alone does not count because it may contain application code.
 A generic docs catalog or application manifest alone is insufficient. Use
 `--mode=docs` or `--mode=root` with validation/migration after inspecting an
 otherwise ambiguous workspace. Generated application instructions prefix AFS
@@ -30,9 +31,12 @@ temporary intake under `raw/`. External reference registries require review
 before consolidation. Native technical guides may remain.
 It requires root `AGENTS.md`, `REFERENCES.md`, `SOURCES.md`, and `GAPS.md`.
 Keep one copy of each registry. Consolidate duplicates directly under `docs/` into the repository root.
-Each research unit must define ordered questions, hypotheses, reasoning, method,
-and evidence/status. Missing optional shell folders and undated history produce
-warnings. Review nested `RUNBOOK.md` and `DECISIONS.md` failures with the
+Each research unit must define numbered questions, hypotheses, reasoning, method,
+and evidence/status. Fenced examples, comments and subheadings alone do not count.
+The check confirms list structure. A reviewer still needs to assess the order and reasoning.
+Missing optional shell folders and misplaced history produce warnings.
+History includes attachments. A valid calendar day can hold nested bundles.
+Use an extra domain folder before the year for lessons. Review nested `RUNBOOK.md` and `DECISIONS.md` failures with the
 owning folder before moving them. The validator skips hidden directories,
 dependencies, build output, fixtures and preserved AFS evidence.
 

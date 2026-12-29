@@ -61,7 +61,7 @@ export function resolveWorkspace(input = ".", mode = "auto") {
   const legacyDocs = ["AGENTS.md", "BRAIN.md", "GAPS.md"].every((name) => existsSync(path.join(docs, name)))
   const cataloguedDocs = ["AGENTS.md", "SOURCES.md", "REFERENCES.md", "GAPS.md"].every((name) =>
     lstatSync(path.join(originalTarget, name), { throwIfNoEntry: false })?.isFile()
-  ) && ["logs", "audits", "research"].some((name) =>
+  ) && standardDirs.some((name) => name !== "lib" && !name.includes("/") &&
     lstatSync(path.join(docs, name), { throwIfNoEntry: false })?.isDirectory()
   )
   if (mode === "docs" || (mode === "auto" && !hasStandaloneRoot(originalTarget) &&
