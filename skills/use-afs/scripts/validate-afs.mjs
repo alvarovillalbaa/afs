@@ -16,7 +16,7 @@ function researchSections(markdown) {
     if (marker) fence = marker[1]
     return !marker && !/^ {0,3}#{3,6}(?:\s|$)/.test(line)
   }).join("\n")
-  return text.split(/^##[ \t]+/m).slice(1)
+  return text.split(/^ {0,3}##[ \t]+/m).slice(1)
 }
 
 function datedPrefix(year, day) {

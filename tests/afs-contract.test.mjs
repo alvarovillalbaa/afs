@@ -163,10 +163,14 @@ test("research units require substantive sections and a subject before dated evi
     await writeFile(path.join(research, unit, "README.md"), text)
   }
   await writeUnit("navigation", definition)
+  for (const spaces of [1, 2, 3]) {
+    await writeUnit("indent-" + spaces, definition.replace(/^## /gm, " ".repeat(spaces) + "## "))
+  }
   await writeUnit("closing", definition.replace(/^## .+$/gm, (heading) => heading + " ##  "))
   run("validate", [target])
   await writeUnit("navigation", definition.replace(/Moving an index.+/, "<!-- pending -->"))
   await writeUnit("2026", definition)
+  await writeUnit("indented-code", definition.replace(/^## /gm, "    ## "))
   await writeUnit("example", "~~~~md\n" + definition + "\n~~~~\n")
   await writeUnit("unordered", definition.replace(/^\d+\./gm, "-"))
   await writeUnit("headings", definition.replace(/Move one fixture.+/, "### Follow up"))
@@ -175,6 +179,7 @@ test("research units require substantive sections and a subject before dated evi
   assert.equal(result.status, 1)
   assert.match(result.stderr, /nonempty Hypotheses/)
   assert.match(result.stderr, /subject-based unit/)
+  assert.match(result.stderr, /indented-code\/README\.md needs a nonempty Hypotheses/)
   assert.match(result.stderr, /example\/README\.md needs a nonempty Hypotheses/)
   assert.match(result.stderr, /unordered\/README\.md needs numbered questions/)
   assert.match(result.stderr, /headings\/README\.md needs a nonempty Method/)
