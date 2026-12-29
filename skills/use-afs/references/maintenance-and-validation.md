@@ -42,6 +42,17 @@ dependencies, build output, fixtures and preserved AFS evidence.
 
 ## Migrate
 
+Before running the command, search for both the path and the file digest in
+study manifests, exporters, package file lists and downstream consumers.
+A README can be a frozen input. The migrator cannot infer those contracts.
+Keep bound paths and bytes unchanged, including links inside frozen files.
+Document the consumer and the remaining validation failure in `GAPS.md`.
+Use `SOURCES.md` for current provenance. Migrate independent material separately.
+
+Check replay and package contents from the proposed revision. An archive of
+the earlier revision only verifies the earlier layout. When a citation names
+a specific commit, check its target at that commit before changing the URL.
+
 `npm run afs:migrate -- .` consolidates obsolete root files and text registries
 without overwriting content. Conflicting names receive a migration suffix.
 The command leaves `raw/` untouched, including unread or binary captures.

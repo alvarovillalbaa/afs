@@ -1,2 +1,2 @@
 Updated the [AFS standard](../../../../skills/use-afs/references/afs-standard.md), installer, migration and validation. Added [regression cases](../../../../tests/afs-contract.test.mjs) for both layouts, research units, intake and catalog ownership.
-Checked friction log destinations before writes, root and results-only detection, calendar dates, and numbered research questions with indented or closed headings outside examples.
+Checked friction logs before writes, both layouts, dates and research headings. Documented [frozen inputs and package checks](../../../../skills/use-afs/references/maintenance-and-validation.md#migrate).
