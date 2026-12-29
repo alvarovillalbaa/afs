@@ -491,9 +491,6 @@ async function main() {
     if (!profileInfo.isFile()) throw new Error("AFS profile marker must be a regular file")
     const saved = JSON.parse(await readFile(profilePath, "utf8"))
     if (saved.version !== 1 || saved.profile !== profile) throw new Error("Existing AFS profile differs; review placement before migration")
-  } else if (profile === "docs") {
-    // Retiring legacy root documents must not erase the selected workspace.
-    await writeFile(profilePath, JSON.stringify({ version: 1, profile }) + "\n", { flag: "wx" })
   }
   const mappings = new Map()
   const jobs = []
@@ -612,6 +609,14 @@ async function main() {
       mappings.delete(job.source)
     }
   }
+  const frictionJobs = admittedJobs.filter((job) => job.destination === rootOwners["FRICTION.md"])
+  const log = path.join(target, "logs", dated, "changes.md")
+  if (frictionJobs.length) {
+    // A failed log append must not strand links after directory moves.
+    const existing = await safePath(instructionRoot, log)
+    if (existing && !existing.isFile()) throw new Error(`Destination is not a regular file: ${log}`)
+    if (existing) decode(await readFile(log))
+  }
   // Render and validate the complete text plan before retiring any source.
   const futureDestinations = new Map()
   for (const job of admittedJobs) {
@@ -641,6 +646,10 @@ async function main() {
   for (const [file, original] of futureDestinations) {
     const updated = rebase(original, file, file, mappings)
     if (updated !== original) preparedUpdates.push({ file, original, updated })
+  }
+  if (!profileInfo && profile === "docs") {
+    // Retiring legacy root documents must not erase the selected workspace.
+    await writeFile(profilePath, JSON.stringify({ version: 1, profile }) + "\n", { flag: "wx" })
   }
   for (const registry of ["REFERENCES.md", "SOURCES.md", "GAPS.md"]) {
     try {
@@ -692,8 +701,7 @@ async function main() {
     if (decode(await readFile(file)) !== updated) throw new Error(`Link rewrite verification failed; sources retained: ${file}`)
   }
   // Preserve the full account outside the daily log, even when both roots had one.
-  for (const job of admittedJobs.filter((job) => job.destination === rootOwners["FRICTION.md"])) {
-    const log = path.join(target, "logs", dated, "changes.md")
+  for (const job of frictionJobs) {
     const link = path.relative(path.dirname(log), job.destination).split(path.sep).join("/")
     const origin = path.relative(instructionRoot, job.source)
     const entry = `- Preserved [prior friction from ${origin}](${link}#${mappings.get(job.source).anchor}) for review.`

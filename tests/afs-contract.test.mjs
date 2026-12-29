@@ -49,6 +49,17 @@ test("root catalogs identify a results-only application and leave standalone own
   assert.equal(resolveWorkspace(target).profile, "root")
 })
 
+test("root placement never probes children of a regular docs file", async () => {
+  const target = await fixture("afs-docs-file-")
+  await writeFile(path.join(target, "docs"), "Keep this file\n")
+  run("create", [target, "--mode=root", "--no-git"])
+  run("validate", [target])
+  run("migrate", [target, "--mode=root"])
+  await rm(path.join(target, ".afs-profile.json"))
+  assert.equal(resolveWorkspace(target).profile, "root")
+  assert.equal(await readFile(path.join(target, "docs"), "utf8"), "Keep this file\n")
+})
+
 test("standalone AFS libraries stay at root even when application markers exist", async () => {
   const parent = await fixture("afs-owner-")
   for (const name of ["agents-fs", "renamed-workspace"]) {
@@ -152,6 +163,7 @@ test("research units require substantive sections and a subject before dated evi
     await writeFile(path.join(research, unit, "README.md"), text)
   }
   await writeUnit("navigation", definition)
+  await writeUnit("closing", definition.replace(/^## .+$/gm, (heading) => heading + " ##  "))
   run("validate", [target])
   await writeUnit("navigation", definition.replace(/Moving an index.+/, "<!-- pending -->"))
   await writeUnit("2026", definition)
@@ -197,6 +209,32 @@ test("friction history gets one brief log entry linking to the complete account"
   const result = await readFile(path.resolve(path.dirname(source), link), "utf8")
   assert.ok(result.includes(history))
   assert.ok(result.includes(`id="${anchor}"`))
+})
+
+test("friction log blockers leave linked sources and directory mappings retryable", async () => {
+  for (const blocked of ["symlink", "invalid text", "directory"]) {
+    const target = await fixture("afs-log-check-")
+    const logs = path.join(target, "logs")
+    const iso = new Date().toISOString()
+    const file = path.join(logs, iso.slice(0, 4), iso.slice(5, 10), "changes.md")
+    if (blocked === "symlink") await symlink(await fixture("afs-outside-"), logs)
+    else if (blocked === "directory") await mkdir(file, { recursive: true })
+    else {
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, Buffer.from([255]))
+    }
+    await mkdir(path.join(target, "cookbook"))
+    await writeFile(path.join(target, "cookbook", "guide.md"), "# Guide\n")
+    await writeFile(path.join(target, "FRICTION.md"), "[Guide](cookbook/guide.md)\n")
+    const result = spawnSync(process.execPath, [script("migrate"), target], { encoding: "utf8" })
+    assert.notEqual(result.status, 0)
+    assert.ok(existsSync(path.join(target, "cookbook", "guide.md")))
+    assert.ok(!existsSync(path.join(target, "results")))
+    await rm(logs, { recursive: true })
+    run("migrate", [target])
+    assert.ok(existsSync(path.join(target, "cookbooks", "guide.md")))
+    assert.equal((await readFile(file, "utf8")).trim().split("\n").length, 1)
+  }
 })
 
 test("migration never traverses symlinked registry or legacy directory roots", async () => {

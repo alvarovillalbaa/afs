@@ -110,7 +110,7 @@ async function main() {
       }
       const sections = researchSections(await readFile(definition, "utf8"))
       for (const heading of ["Questions and order", "Hypotheses", "Reasoning", "Method", "Evidence and status"]) {
-        const section = sections.find((part) => part.split("\n", 1)[0].trim() === heading)
+        const section = sections.find((part) => part.split("\n", 1)[0].replace(/[ \t]+#+[ \t]*$/, "").trim() === heading)
         const body = section?.split("\n").slice(1).join("\n").trim()
         if (!body) {
           errors.push(`research/${entry.name}/README.md needs a nonempty ${heading} section.`)

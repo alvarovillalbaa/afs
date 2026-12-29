@@ -58,15 +58,19 @@ export function resolveWorkspace(input = ".", mode = "auto") {
     if (saved.version !== 1 || !["root", "docs"].includes(saved.profile)) throw new Error("Invalid AFS profile marker")
     mode = saved.profile
   }
+  const root = { target: originalTarget, instructionRoot: originalTarget, profile: "root" }
+  const application = { target: docs, instructionRoot: originalTarget, profile: "docs" }
+  if (mode === "docs") return application
+  if (mode === "root" || hasStandaloneRoot(originalTarget)) return root
+  if (!lstatSync(docs, { throwIfNoEntry: false })?.isDirectory()) return root
+
   const legacyDocs = ["AGENTS.md", "BRAIN.md", "GAPS.md"].every((name) => existsSync(path.join(docs, name)))
   const cataloguedDocs = ["AGENTS.md", "SOURCES.md", "REFERENCES.md", "GAPS.md"].every((name) =>
     lstatSync(path.join(originalTarget, name), { throwIfNoEntry: false })?.isFile()
   ) && standardDirs.some((name) => name !== "lib" && !name.includes("/") &&
     lstatSync(path.join(docs, name), { throwIfNoEntry: false })?.isDirectory()
   )
-  if (mode === "docs" || (mode === "auto" && !hasStandaloneRoot(originalTarget) &&
-      (existsSync(path.join(docs, "knowledge", "INDEX.md")) || legacyDocs || cataloguedDocs))) {
-    return { target: docs, instructionRoot: originalTarget, profile: "docs" }
-  }
-  return { target: originalTarget, instructionRoot: originalTarget, profile: "root" }
+  return existsSync(path.join(docs, "knowledge", "INDEX.md")) || legacyDocs || cataloguedDocs
+    ? application
+    : root
 }
