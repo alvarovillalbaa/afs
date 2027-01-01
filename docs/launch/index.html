@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+  <title>AFS · Build a workspace</title>
+  <style>
+    *{box-sizing:border-box}
+    :root{--ink:#172e2b;--green:#00694e;--muted:#4b655d;--rule:#ced9cf;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+    body{margin:0;background:#f6f7f1;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+    main,header,footer{margin:auto;width:min(1136px,92%)}
+    header,footer,.row,.brand,.controls,.download,.tabs,.tab,.meta{display:flex;align-items:center}
+    header,footer,.row,.meta{justify-content:space-between}
+    header{border-bottom:1px solid var(--rule);height:70px}
+    .brand{gap:12px;font-size:23px;letter-spacing:-.05em}
+    .brand span{font-size:14px;letter-spacing:-.02em;color:var(--muted)}
+    .small{font:600 12px/1.4 var(--mono);letter-spacing:.07em}
+    .status{color:var(--green);display:flex;align-items:center;gap:7px}
+    .status:before{content:'';width:8px;height:8px;border-radius:50%;background:#148665}
+    button,input,textarea{font:inherit;color:inherit}
+    button,input{cursor:pointer;accent-color:var(--green)}
+    button{padding:0;border:0;background:none}
+    :focus-visible{outline:3px solid #fc985f;outline-offset:3px}
+    h1{margin:0 0 7px;font:400 clamp(38px,4vw,61px)/1.07 Georgia,serif;letter-spacing:-.046em}
+    p{margin:0;color:var(--muted)}
+    .row{margin:34px 0 27px;gap:20px;align-items:flex-end}
+    .controls{background:#e2e8de;border-radius:9px;padding:4px;gap:4px}
+    .controls button{font-weight:600;font-size:14px;padding:10px 14px;border-radius:6px;white-space:nowrap}
+    .controls button[aria-pressed=true]{color:white;background:var(--green);box-shadow:0 1px 5px #00250d25}
+    .layout{display:grid;grid-template-columns:37% 1fr;border:1px solid #bfcfc1;box-shadow:0 10px 34px #233c2b0b;border-radius:17px;background:#fff;overflow:hidden}
+    aside{padding:24px}
+    .small.heading{color:var(--green);display:block;margin:0 0 13px}
+    .tabs{flex-direction:column;align-items:stretch;gap:7px}
+    .tab{width:100%;text-align:left;padding:12px 12px;gap:14px;border:1px solid transparent;border-radius:9px;min-height:71px}
+    .tab:hover{background:#f4f6f1}
+    .tab[aria-pressed=true]{background:#e6f4ea;border-color:#b8d5c1}
+    .num{font:14px var(--mono);color:var(--green);align-self:flex-start;padding-top:3px}
+    .tab b{font-size:16px;display:block;font-weight:650;line-height:1.35}
+    .tab span small{display:block;color:var(--muted);font:13px/1.5 var(--mono);margin-top:5px;overflow-wrap:anywhere}
+    .opt{display:flex;align-items:center;gap:8px;border-top:1px solid #dde5dd;padding:17px 0 0;font-size:14px;margin-top:16px}
+    input{width:19px;height:19px;margin:0;flex-shrink:0}
+    .editor{background:#142e2b;color:#eff8e7;display:flex;flex-direction:column;min-width:0;padding:27px 30px}
+    .editor .small{color:#a7d6bf}
+    .meta{gap:12px;align-items:flex-start}
+    .meta button{font-size:13px;color:#c9e6d3;text-decoration:underline;text-underline-offset:3px}
+    #path{color:#fdc58b;font:600 clamp(14px,1.35vw,18px)/1.5 var(--mono);overflow-wrap:anywhere;margin:10px 0 17px}
+    textarea{width:100%;display:block;resize:vertical;min-height:155px;height:178px;padding:15px 16px;font:15px/1.65 var(--mono);border:1px solid #48645b;border-radius:8px;color:#e3f7de;background:#0d2522}
+    .explain{color:#b4cfc5;font-size:14px;margin:13px 0 19px;min-height:42px}
+    .download{margin-top:auto;border-top:1px solid #44645b;padding-top:19px;gap:14px;justify-content:space-between}
+    #summary{color:#d5ead9;font:13px/1.5 var(--mono)}
+    #save{background:#cef18d;color:#192f24;padding:13px 19px;border-radius:7px;font-size:15px;font-weight:700;white-space:nowrap}
+    #save:hover{background:#e7ffb5}
+    #save:disabled{background:#bbb;cursor:default}
+    footer{margin-top:21px;color:var(--muted);font-size:13px;gap:20px;align-items:flex-start;padding-bottom:29px}
+    footer button{font-size:14px;flex-shrink:0;text-decoration:underline;text-underline-offset:3px}
+    @media(max-width:930px){.row{display:block}.controls{margin-top:14px;width:max-content}.layout{grid-template-columns:40% 1fr}aside,.editor{padding:18px}.tab{padding:10px 6px;gap:8px}.download{flex-wrap:wrap}.tab span small{font-size:12px}}
+    @media(max-width:730px){.layout{grid-template-columns:1fr}.brand span{display:none}.row{margin:20px 0}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px}.num{display:none}.tab{min-height:0;display:block;padding:9px}.tab b{font-size:14px}.tab span small{font-size:11px}.opt{padding-top:10px;margin-top:11px}.controls button{font-size:13px;padding:9px}.meta button{font-size:12px}textarea{font-size:16px;height:207px}.download{gap:10px}.small{font-size:11px}.editor{padding:18px}.explain{margin:12px 0}footer{flex-direction:column;gap:10px}.tabs button{min-width:0}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><path d="M2 4H15L20 9H34V30H2Z" fill="#00694e"/><path d="M2 14H34V31H2Z" fill="#b9e388"/><path d="M10 19H26M10 25H19" stroke="#00694e" stroke-width="2.5"/></svg>
+    <strong>AFS</strong><span>Agentic FileSystem Standard</span>
+  </div>
+  <span class="small status">OFFLINE WORKSPACE</span>
+</header>
+<main>
+  <div class="row">
+    <div><h1>Give the next agent a starting point.</h1><p>Hand off a checkout bug with the decision, the fix and the evidence in plain Markdown.</p></div>
+    <div class="controls" role="group" aria-label="Workspace layout">
+      <button id="app" aria-pressed="true">Application</button>
+      <button id="root" aria-pressed="false">Standalone</button>
+    </div>
+  </div>
+  <div class="layout">
+    <aside>
+      <span class="small heading">01 &nbsp; CHOOSE A RECORD</span>
+      <div class="tabs" role="group" aria-label="Select a record">
+        <button class="tab" id="rules"><span class="num">01</span><span><b>Operating rules</b><small></small></span></button>
+        <button class="tab" id="decision"><span class="num">02</span><span><b>Why the order is idempotent</b><small></small></span></button>
+        <button class="tab" id="fix"><span class="num">03</span><span><b>Prevent a duplicate order</b><small></small></span></button>
+        <button class="tab" id="source"><span class="num">04</span><span><b>Trace the evidence</b><small></small></span></button>
+      </div>
+      <label class="opt"><input type="checkbox" id="log" checked> Include the sample activity log</label>
+    </aside>
+    <section class="editor" aria-label="Record editor">
+      <div class="meta"><label for="markdown" class="small">02 &nbsp; REVIEW &amp; EDIT</label><button id="restore">Reset this record</button></div>
+      <div id="path" aria-live="polite"></div>
+      <textarea id="markdown" maxlength="4000" spellcheck="false"></textarea>
+      <p class="explain" id="explain"></p>
+      <div class="download"><span id="summary" role="status"></span><button id="save">Download ZIP ↓</button></div>
+    </section>
+  </div>
+</main>
+<footer><span>Fictional checkout incident. Edits stay in this tab until you download the ZIP. Keep credentials and customer records out of the sample.</span><button id="reset">Reset example</button></footer>
+<script>
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const records = {
+    rules: ['AGENTS.md', '# Checkout rules\n\nRead the order decision before changing retries.\nUse the synthetic cart fixture. Never submit a real order.\nAsk a reviewer before changing the retry policy.', 'Operating instructions stay at the repository root in both layouts. The next agent can open this file first.'],
+    decision: ['decisions/orders.md', '# One order per cart\n\nA retry after a timeout must return the original order.\nKeep the same request identifier across retries.\nTrade-off: remember the prior result for each cart.', 'Keep the current decision in one stable file. A new teammate can see why a second submission must reuse the first order.'],
+    fix: ['fixes/2027/01-01/retry.md', '# Timeout during checkout\n\nThe retry used a new request identifier.\nReuse the first identifier after a timeout.\nRegression check: submit twice and expect one order.', 'A dated fix captures what broke and how to detect a regression. The decision stays at a stable path as new incidents arrive.'],
+    source: ['SOURCES.md', '# Sources\n\ncheckout-01 · synthetic checkout example\nOrigin: the included references catalog.\nStatus: illustrative only. No live order was inspected.', 'Keep provenance and verification status at the root. The separate REFERENCES.md catalog points to the records inside this workspace.']
+  };
+  const directories = ['logs','lessons','facts','facts/general','fixes','decisions','steers','reflections','audits','plans','specs','lib','objects','results','cookbooks','knowledge','runbooks','research'];
+  const original = Object.fromEntries(Object.entries(records).map(([id,r])=>[id,r[1]]));
+  let selected = 'decision', docs = true, edits = {...original};
+  const prefix = () => docs ? 'docs/' : '';
+  const path = id => (id === 'decision' || id === 'fix' ? prefix() : '') + records[id][0];
+  function files() {
+    const out = {
+      '.afs-profile.json': JSON.stringify({version:1,profile:docs?'docs':'root'})+'\n',
+      'GAPS.md':'# Open questions\n\n- [ ] How long should the example shop keep a prior result?\n',
+      'REFERENCES.md':'# Checkout example\n\n- [Decision]('+path('decision')+')\n- [Regression]('+path('fix')+')\n'
+    };
+    for (const id of Object.keys(records)) out[path(id)] = edits[id].trimEnd()+'\n';
+    if (byId('log').checked) out[prefix()+'logs/2027/01-01/checkout.md'] = '# Sample log\n\n- Recorded a checkout retry scenario for review.\n';
+    return out;
+  }
+  function update() {
+    const blank = Object.values(edits).some(s=>!s.trim());
+    byId('save').disabled = blank;
+    byId('summary').textContent = blank ? 'Fill in each record before exporting.' : Object.keys(files()).length+' files · '+(docs?'docs/':'root')+' layout';
+  }
+  function render() {
+    for (const id of Object.keys(records)) {
+      byId(id).setAttribute('aria-pressed',String(id===selected));
+      byId(id).querySelector('small').textContent = path(id);
+    }
+    byId('app').setAttribute('aria-pressed',String(docs));
+    byId('root').setAttribute('aria-pressed',String(!docs));
+    byId('path').textContent=path(selected);
+    byId('markdown').value=edits[selected];
+    byId('explain').textContent=records[selected][2];
+    update();
+  }
+  for(const id of Object.keys(records)) byId(id).onclick = () => {selected=id;render()};
+  byId('app').onclick=()=>{docs=true;render()};
+  byId('root').onclick=()=>{docs=false;render()};
+  byId('log').onchange=update;
+  byId('restore').onclick=()=>{edits[selected]=original[selected];render()};
+  byId('reset').onclick=()=>{edits={...original};selected='decision';docs=true;byId('log').checked=true;render()};
+  byId('markdown').oninput=e=>{edits[selected]=e.target.value;update()};
+
+  // Store a small fixed list of UTF-8 files. Paths come only from the layout above.
+  function zip(contents) {
+    const utf8=new TextEncoder(), parts=[], index=[];
+    const u16 = n => new Uint8Array([n,n>>>8]);
+    const u32 = n => new Uint8Array([n,n>>>8,n>>>16,n>>>24]);
+    let offset=0;
+    for(const [name,text] of Object.entries(contents)){
+      const key=utf8.encode(name),data=utf8.encode(text);
+      let crc=-1;
+      for(const byte of data){
+        crc^=byte;
+        for(let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+      }
+      const fields=[u16(20),u16(0x800),u16(0),u16(0),u16(0x21),u32(~crc),u32(data.length),u32(data.length),u16(key.length),u16(0)];
+      parts.push(u32(0x04034b50),...fields,key,data);
+      index.push(u32(0x02014b50),u16(20),...fields,u16(0),u16(0),u16(0),u32(name.endsWith('/')?16:0),u32(offset),key);
+      offset+=30+key.length+data.length;
+    }
+    const count=Object.keys(contents).length;
+    const tail=[u32(0x06054b50),u16(0),u16(0),u16(count),u16(count),u32(index.reduce((sum,b)=>sum+b.length,0)),u32(offset),u16(0)];
+    return new Blob([...parts,...index,...tail],{type:'application/zip'});
+  }
+  byId('save').onclick=()=>{
+    const dirs=Object.fromEntries(directories.map(d=>[prefix()+d+'/','']));
+    const anchor=document.createElement('a');
+    anchor.href=URL.createObjectURL(zip({...dirs,...files()}));
+    anchor.download=docs?'afs-application.zip':'afs-standalone.zip';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(anchor.href),30000);
+    byId('summary').textContent='ZIP prepared · '+Object.keys(files()).length+' files';
+  };
+  render();
+</script>
+</body>
+</html>
