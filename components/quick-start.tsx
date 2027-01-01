@@ -16,7 +16,7 @@ export function QuickStart() {
       <TabsList aria-label="Quick start" variant="line" className="h-auto! w-full gap-0 border-b border-[var(--line)] p-0">
         {methods.map(({ id, label, icon: Icon }) => (
           <TabsTrigger key={id} value={id}
-            className="h-auto min-h-12 flex-auto gap-2 rounded-none px-1 text-[13px] text-[var(--muted)] hover:text-white focus-visible:outline-offset-[-4px] data-[state=active]:text-[var(--accent)] data-[state=active]:shadow-[inset_0_-2px_var(--accent)] sm:text-sm">
+            className="h-auto min-h-12 flex-auto gap-2 rounded-none px-1 text-[13px] text-[var(--muted)] after:hidden hover:text-white focus-visible:outline-offset-[-4px] data-[state=active]:text-[var(--accent)] data-[state=active]:shadow-[inset_0_-2px_var(--accent)] sm:text-sm">
             <Icon className="hidden sm:block" size={16} aria-hidden /> {label}
           </TabsTrigger>
         ))}

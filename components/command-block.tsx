@@ -23,9 +23,9 @@ function CopyButton({ text, prompt = false }: { text: string; prompt?: boolean }
   return (
     <>
       <button type="button" onClick={copy} aria-label={label} title={label}
-        className="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-md px-2 text-sm text-[var(--ink)] hover:bg-white/10">
+        className={`flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md px-2 text-sm text-[var(--ink)] hover:bg-white/10 ${prompt ? "min-w-22 min-[390px]:min-w-32" : "min-w-10"}`}>
         {status === "copied" ? <Check size={16} className="text-[var(--accent)]" /> : <Copy size={16} />}
-        {prompt && (status === "copied" ? "Copied" : label)}
+        {prompt && (status === "copied" ? "Copied" : <span>Copy<span className="hidden min-[390px]:inline"> prompt</span></span>)}
       </button>
       <span role="status" className={status === "failed" ? "basis-full pb-2 text-sm text-[var(--ink)]" : "sr-only"}>
         {status === "failed" && "Select the text and copy it manually."}
@@ -48,8 +48,8 @@ export function PromptBlock({ prompt, title }: { prompt: string; title: string }
   return (
     <div className="mt-4 rounded-lg border border-[var(--line)] bg-[#101011]">
       <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-[var(--line)] px-3 py-1">
-        <span className="flex items-center gap-2 py-2 text-sm font-medium text-[var(--accent)]">
-          <MessageSquareText size={15} aria-hidden /> {title}
+        <span className="flex min-w-0 flex-1 items-center gap-2 py-2 text-sm font-medium text-[var(--accent)]">
+          <MessageSquareText className="shrink-0" size={15} aria-hidden /> {title}
         </span>
         <CopyButton text={prompt} prompt />
       </div>

@@ -41,8 +41,8 @@ from the project instead. For a manual install, copy the complete
 
 Paste this into an agent that can run commands in your project.
 
-> Use use-afs from https://github.com/alvarovillalbaa/afs to inspect this
-> project. If AFS exists, validate it. Otherwise, create a local workspace
+> Inspect this project with the use-afs skill from https://github.com/alvarovillalbaa/afs.
+> If AFS exists, validate it. Otherwise, create a local workspace
 > with automatic placement, preserve existing content, record the source
 > URL in SOURCES.md, and validate the result. Show the paths and warnings.
 > Do not migrate, commit, or publish anything.

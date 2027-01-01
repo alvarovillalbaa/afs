@@ -184,8 +184,8 @@ function Installation() {
       <p className="eyebrow">Guides / use-afs</p>
       <h2>Installation</h2>
       <p>
-        Create a workspace with an agent or the terminal. If you only need the
-        reusable skill, <a className="inline-link" href="#use-afs">install use-afs <ArrowRight size={16} aria-hidden /></a>
+        Create a workspace with an agent or the terminal. You can also{" "}
+        <a className="inline-link" href="#use-afs">install use-afs</a> separately.
       </p>
       <div className="mt-6"><QuickStart /></div>
       <h3 className={styles.subhead}>Where files go</h3>

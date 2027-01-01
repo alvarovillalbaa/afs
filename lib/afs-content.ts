@@ -435,11 +435,9 @@ export const rootFiles: AfsRootFile[] = [
 
 export const installSkill = "npx skills add alvarovillalbaa/afs --skill use-afs"
 
-export const setupPrompt = `Set up AFS in the current project. Read the local instructions and inspect the existing layout first. Use the installed use-afs skill or read skills/use-afs/SKILL.md in https://github.com/alvarovillalbaa/afs and use its bundled scripts.
+export const setupPrompt = `Set up AFS locally in this project. Read its instructions and inspect the layout first. Use the installed use-afs skill or follow https://github.com/alvarovillalbaa/afs/tree/main/skills/use-afs.
 
-If AFS is already present, validate it and report gaps. Otherwise, use automatic placement, preserve existing content, and record the source URL in SOURCES.md. Keep changes local. Do not migrate, commit, or publish anything.
-
-Validate the resulting workspace and show me its location, changed files, and any warnings.`
+If AFS exists, validate it. Otherwise, use automatic placement, preserve existing content, record the source URL in SOURCES.md, and validate. Show the workspace path, changed files, and warnings. Do not migrate, commit, or publish.`
 
 export const installationOptions: AfsInstallOption[] = [
   {
@@ -569,7 +567,7 @@ export const agentUsageGuides: AfsAgentUsage[] = [
     agent: "Codex",
     promptTitle: "Audit the workspace",
     prompt:
-      "Audit this repository with the use-afs skill. Read the applicable AGENTS.md files and check .afs-profile.json if present. Run the bundled validator against the project root. Report errors separately from warnings, cite affected paths, and suggest the smallest fixes. Leave all files unchanged.",
+      "Audit this repository with the use-afs skill. Read the applicable AGENTS.md files and check .afs-profile.json if present. Run the bundled validator at the AFS instruction root, which may be inside agents-fs/. Report errors separately from warnings, cite affected paths, and suggest the smallest fixes. Leave all files unchanged.",
     usage:
       "Install use-afs for Codex and keep shared rules in AGENTS.md. Codex can use the bundled scripts to check your workspace.",
     setup:
