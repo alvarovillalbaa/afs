@@ -1,0 +1,16 @@
+.diagram {
+  width: 100%;
+  overflow: visible;
+  font: 450 14px var(--font-geist-mono), monospace;
+  letter-spacing: -.025em;
+}
+.plate { transition: transform .3s ease, filter .3s ease; }
+.caption { color: #b7b6b5; transition: color .2s; }
+.layer:last-child .caption { color: #ff915c; }
+.layer:is(:hover, :focus-visible) .plate {
+  transform: translateY(-7px);
+  filter: brightness(1.24);
+}
+.layer:is(:hover, :focus-visible) .caption { color: white; }
+.layer:focus-visible { outline: none; }
+.layer:focus-visible rect { stroke: var(--accent); }
