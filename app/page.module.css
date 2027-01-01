@@ -3,8 +3,8 @@
   display: grid;
   grid-template-columns: 45% 55%;
   align-items: center;
-  min-height: clamp(545px, 44vw, 668px);
-  padding-block: 36px;
+  min-height: clamp(545px, 43vw, 632px);
+  padding-block: 28px;
 }
 .intro { position: relative; z-index: 1; padding-block: 22px; }
 .status { gap: 11px; }
@@ -20,8 +20,8 @@
 .intro h1 {
   margin: 24px 0 25px -.052em;
   font-size: clamp(64px, 7.12vw, 101px);
-  line-height: .985;
-  letter-spacing: -.072em;
+  line-height: 1.01;
+  letter-spacing: -.053em;
   font-weight: 570;
 }
 .intro h1 span { color: var(--accent); }
@@ -47,15 +47,13 @@
   mask-image: radial-gradient(ellipse 45% 51% at 44% 49%, #000 25%, transparent 96%);
 }
 .guides { border-block: 1px solid var(--line); background: #101011; }
-.guides > div { display: flex; justify-content: space-between; align-items: center; padding-block: 29px; }
+.guides > div { display: flex; justify-content: space-between; align-items: center; padding-block: 26px; }
 .guides a { display: flex; align-items: center; gap: 9px; color: #bcbcbf; font-size: clamp(15px, 1.26vw, 19px); letter-spacing: -.03em; font-weight: 550; min-height: 44px; }
 .guides a:first-child { font-size: 11px; letter-spacing: .085em; color: #a1a1a4; }
 .guides a:hover { color: var(--ink); }
 .guides a span { width: 1.46em; height: 1.46em; }
-.section { padding-block: clamp(68px, 7.4vw, 112px); }
-.section:target { scroll-margin-top: -48px; }
+.section { padding-block: clamp(68px, 7.4vw, 112px); scroll-margin-top: -46px; }
 .section h2 { font-size: clamp(37px, 4vw, 59px); line-height: 1.09; letter-spacing: -.055em; font-weight: 525; margin: 19px 0 46px; }
-.section > p span { padding-right: 12px; border-right: 1px solid #545456; line-height: 1.2; }
 .layers { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); }
 .layers article { padding: 34px clamp(22px, 3vw, 44px); }
 .layers article + article { border-left: 1px solid var(--line); }
@@ -64,14 +62,14 @@
 .layers article > a, .layers li a, .root, .root b { display: flex; align-items: center; gap: 13px; }
 .layers h3, .root strong { font-size: 23px; letter-spacing: -.04em; font-weight: 550; margin-right: auto; }
 .layers article > a > svg:last-child, .layers li svg { color: #89898b; }
-.layers a:hover, .layers a:hover svg, .root:hover strong { color: var(--accent) !important; }
-.layers article p, .install div > p:nth-child(3), .root span {
+.layers article a:hover, .layers article a:hover > svg:last-child, .layers li a:hover svg, .root:hover strong { color: var(--accent); }
+.layers article p, .install > div:first-child > p:last-of-type, .root span {
   font-size: 16px;
   color: var(--muted);
   line-height: 1.6;
   margin: 18px 0 24px;
 }
-.layers article p { min-height: 6.4em; }
+.layers article p { min-height: 4.8em; }
 .layers li a { padding-block: 8px; color: #d3d3d5; font-size: 14px; }
 .root { padding-block: 26px; gap: 20px; }
 .root strong { margin-right: 8px; }
@@ -84,7 +82,7 @@
   .guides a { justify-content: center; }
   .guides a:first-child { grid-column: 1/-1; min-height: 28px; }
   .layers article > a { flex-wrap: wrap; }
-  .layers article > a > svg:first-child { width: 100%; }
+  .layers article > a > svg:first-child { display: none; }
 }
 @media (max-width: 940px) {
   .intro h1 { font-size: 7.3vw; }
@@ -94,7 +92,7 @@
   .layers { grid-template-columns: 1fr; }
   .layers article { padding: 28px 0; }
   .layers article + article { border-top: 1px solid var(--line); border-left: 0; }
-  .layers article > a > svg:first-child { width: 40px; }
+  .layers article > a > svg:first-child { display: block; width: 40px; }
   .layers article p { min-height: 0; margin: 10px 0 16px; }
   .layers ul { display: grid; grid-template-columns: repeat(2, 1fr); }
   .install { grid-template-columns: 1fr; gap: 30px; }

@@ -1,7 +1,7 @@
 .diagram {
   width: 100%;
   overflow: visible;
-  font: 450 14px var(--font-geist-mono), monospace;
+  font: 450 15px var(--font-geist-mono), monospace;
   letter-spacing: -.025em;
 }
 .plate { transition: transform .3s ease, filter .3s ease; }
@@ -13,4 +13,27 @@
 }
 .layer:is(:hover, :focus-visible) .caption { color: white; }
 .layer:focus-visible { outline: none; }
-.layer:focus-visible rect { stroke: var(--accent); }
+.layer:focus-visible .caption rect { stroke: var(--accent); }
+.layer .signal { stroke-dasharray: 0 1; }
+.layer:is(:hover, :focus-visible) .signal {
+  stroke-dasharray: .13 .87;
+  animation: trace 1.65s ease-in-out infinite;
+}
+@keyframes trace {
+  from { stroke-dashoffset: .14; }
+  to { stroke-dashoffset: -.87; }
+}
+
+.stacked { display: none; }
+@media (max-width: 1160px) {
+  .diagram { font: 500 21px var(--font-geist-sans), sans-serif; }
+  .caption { transform: translateX(-8px); }
+  .single { display: none; }
+  .stacked { display: inline; }
+}
+@media (max-width: 920px) {
+  .diagram { font-size: 24px; }
+}
+@media (max-width: 400px) {
+  .diagram { font-size: 26px; }
+}

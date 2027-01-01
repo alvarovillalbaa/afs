@@ -8,6 +8,7 @@ import {
   retrievalModes,
   rootFiles,
 } from "@/lib/afs-content"
+import { agentId, pathId } from "@/lib/docs-anchors"
 import { DocsSearchDialog, type SearchEntry } from "./docs-search-dialog"
 
 // Only serialize searchable text. The catalog also contains React icon components.
@@ -42,8 +43,8 @@ const entries: SearchEntry[] = [
   },
   ...afsPathGroups.map(({ id, title, summary }) => ({ id, title, keywords: summary })),
   ...afsPathGroups.flatMap((group) =>
-    group.paths.map(({ path, label, description }, index) => ({
-      id: `path-${group.id}-${index}`,
+    group.paths.map(({ path, label, description }) => ({
+      id: pathId(group.id, label),
       title: path,
       category: group.title,
       keywords: `${label} ${description}`,
@@ -56,7 +57,7 @@ const entries: SearchEntry[] = [
     keywords: `${label} ${description}`,
   })),
   ...agentUsageGuides.map(({ agent, files, usage }) => ({
-    id: `agent-${agent.toLowerCase().replaceAll(" ", "-")}`,
+    id: agentId(agent),
     title: agent,
     category: "Agent guide",
     keywords: `${files.join(" ")} ${usage}`,

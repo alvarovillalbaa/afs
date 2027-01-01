@@ -35,6 +35,8 @@
   padding-top: 55px;
   scroll-margin-top: -35px;
 }
+.reader section:focus-visible { outline: none; }
+.reader section:focus-visible > :is(h1, h2) { text-decoration: underline var(--accent) 2px; text-underline-offset: .15em; }
 .reader h1, .reader h2 { font-weight: 555; line-height: 1.1; letter-spacing: -.05em; }
 .reader h1 { font-size: clamp(41px, 4.65vw, 65px); }
 .reader h2 { font-size: clamp(32px, 3.3vw, 42px); }
@@ -48,9 +50,10 @@
   color: #c2c2c4;
 }
 .reader p code, .index > article > code { color: #ffc0a1; font-size: .9em; }
-.reader article:target {
+.reader article:is(:target, :focus) {
   background: #ff783d0a;
   box-shadow: -3px 0 var(--accent);
+  outline: none;
   padding-inline: 16px;
 }
 .shortcuts { display: flex; flex-wrap: wrap; gap: 12px; margin: 30px 0 22px; }

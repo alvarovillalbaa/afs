@@ -1,10 +1,11 @@
 import Link from "next/link"
-import { ArrowDownRight, ArrowRight, BookOpen, FileCode2, Folder, Terminal } from "lucide-react"
+import { ArrowDownRight, ArrowRight, BookOpen, FileCode2, Folder, Layers, Terminal } from "lucide-react"
 
 import { LayerDiagram } from "@/components/layer-diagram"
 import { Mark } from "@/components/site-chrome"
 import { QuickStart } from "@/components/quick-start"
 import { afsPathGroups, rootFiles } from "@/lib/afs-content"
+import { agentId, pathId } from "@/lib/docs-anchors"
 
 import styles from "./page.module.css"
 
@@ -47,7 +48,7 @@ export default function Home() {
             Agent guides <ArrowDownRight size={16} aria-hidden />
           </Link>
           {guides.map(([mark, name]) => (
-            <Link key={mark} href={`/docs#agent-${name.toLowerCase().replaceAll(" ", "-")}`}>
+            <Link key={mark} href={`/docs#${agentId(name)}`}>
               <Mark name={mark} />{name}
             </Link>
           ))}
@@ -55,7 +56,7 @@ export default function Home() {
       </nav>
       <div className="wrap">
         <section className={styles.section} id="standard">
-          <p className="eyebrow"><span>01</span> The standard</p>
+          <p className="eyebrow"><Layers size={17} aria-hidden /> The standard</p>
           <h2>Three layers, one filesystem.</h2>
           <div className={styles.layers}>
             {afsPathGroups.map((group, i) => (
@@ -72,9 +73,9 @@ export default function Home() {
                 </Link>
                 <p>{group.summary}</p>
                 <ul>
-                  {group.paths.map(({ path }, index) => (
+                  {group.paths.map(({ path, label }) => (
                     <li key={path}>
-                      <Link href={`/docs#path-${group.id}-${index}`}>
+                      <Link href={`/docs#${pathId(group.id, label)}`}>
                         {path.endsWith(".md") ? <FileCode2 size={16} aria-hidden /> : <Folder size={16} aria-hidden />}
                         <code>{path}</code>
                       </Link>

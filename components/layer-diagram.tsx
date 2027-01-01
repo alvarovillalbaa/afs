@@ -74,6 +74,8 @@ function Plate({ top }: { top: boolean }) {
         fill={top ? "url(#ember)" : "url(#bevel)"} stroke="currentColor" strokeOpacity=".7" />
       <path d={edge} transform="translate(0 9)" fill="none" stroke="#08080a" strokeOpacity=".5" />
       <path d={edge} transform="translate(0 11)" fill="none" stroke="currentColor" strokeOpacity=".65" />
+      <path className={styles.signal} d={edge} pathLength="1" transform="translate(0 11)" fill="none"
+        stroke={top ? "#fff6cf" : "#ff803a"} strokeWidth="2" />
       <path d={surface} fill={top ? "url(#amber)" : "url(#glass)"} stroke="currentColor" strokeWidth="1.4" />
       <path d={surface} fill="url(#grid)" opacity={top ? ".22" : ".14"} />
       <path d={surface} fill="url(#dots)" opacity=".18" />
@@ -120,7 +122,14 @@ export function LayerDiagram() {
               <path d="M185 29h32l30 -30h15" stroke="currentColor" fill="none" />
               <circle cx="185" cy="29" r="4" fill="currentColor" stroke="#151515" strokeWidth="1.5" />
               <rect x="260" y="-24" width="144" height="48" fill="transparent" />
-              <text x="273" y="4" fill="currentColor">{title}</text>
+              {id === "truth" && (
+                <text x="273" y="-3" fill="currentColor" className={styles.stacked}>
+                  Source<tspan x="273" dy="1.08em">of truth</tspan>
+                </text>
+              )}
+              <text x="273" y=".34em" fill="currentColor" className={id === "truth" ? styles.single : undefined}>
+                {title}
+              </text>
             </g>
           </g>
         </a>

@@ -134,7 +134,7 @@ export const afsPathGroups: AfsPathGroup[] = [
     id: "memory",
     title: "Memory",
     summary:
-      "Durable history, facts, lessons, fixes, steering traces, and reflections that help agents improve across sessions.",
+      "Record decisions, fixes, and lessons so the next agent can pick up where you left off.",
     paths: [
       {
         path: "/logs/",
@@ -184,7 +184,7 @@ export const afsPathGroups: AfsPathGroup[] = [
     id: "operational",
     title: "Operational",
     summary:
-      "Work products, plans, specs, generated libraries, and domain-specific operating surfaces.",
+      "Keep plans, specs, and audits alongside the results of the work they describe.",
     paths: [
       {
         path: "/audits/",
@@ -240,7 +240,7 @@ export const afsPathGroups: AfsPathGroup[] = [
     id: "truth",
     title: "Source of truth",
     summary:
-      "Living documentation that represents the current canonical understanding of the codebase, company, workflows, and sources.",
+      "Give agents the latest runbooks, research, and knowledge they need to act.",
     paths: [
       {
         path: "REFERENCES.md",

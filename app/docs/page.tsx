@@ -16,6 +16,7 @@ import {
   rootFiles,
   type AfsInfoCard,
 } from "@/lib/afs-content"
+import { agentId, pathId } from "@/lib/docs-anchors"
 
 import { Contents } from "./contents"
 import styles from "./docs.module.css"
@@ -27,7 +28,7 @@ export default function DocsPage() {
     <main id="main" className={`wrap ${styles.docs}`}>
       <Contents />
       <div className={styles.reader}>
-        <section id="overview">
+        <section tabIndex={-1} id="overview">
           <p className="eyebrow">Documentation / v1 draft</p>
           <h1>Agentic FileSystem</h1>
           <p>
@@ -44,7 +45,7 @@ export default function DocsPage() {
           </a>
         </section>
 
-        <section id="problem">
+        <section tabIndex={-1} id="problem">
           <h2>The problem</h2>
           <p>
             An agent fixes a build failure. A week later, a different agent hits the same error.
@@ -53,27 +54,27 @@ export default function DocsPage() {
           <Notes items={problemPoints} />
         </section>
 
-        <section id="principles">
+        <section tabIndex={-1} id="principles">
           <h2>Core principles</h2>
           <p>Keep a record of the fix in <code>fixes/</code>. If it becomes part of a routine deployment, update the procedure in <code>runbooks/</code>.</p>
           <Notes items={afsPrinciples} />
         </section>
 
         {afsPathGroups.map((group, i) => (
-          <section id={group.id} key={group.id}>
+          <section tabIndex={-1} id={group.id} key={group.id}>
             <p className="eyebrow">Layer 0{i + 1} / {group.paths.length} paths</p>
             <h2>{group.title}</h2>
             <p>{group.summary}</p>
             {group.id === "memory" && <p>Existing <code>steers/</code> and <code>reflections/</code> folders can stay as optional history.</p>}
             <div className={styles.index}>
-              {group.paths.map(({ path, label, description }, index) => (
-                <Entry key={path} id={`path-${group.id}-${index}`} name={path} label={label} description={description} />
+              {group.paths.map(({ path, label, description }) => (
+                <Entry key={path} id={pathId(group.id, label)} name={path} label={label} description={description} />
               ))}
             </div>
           </section>
         ))}
 
-        <section id="root-files">
+        <section tabIndex={-1} id="root-files">
           <p className="eyebrow">Reference / {rootFiles.length} files</p>
           <h2>Root files</h2>
           <p>
@@ -90,12 +91,12 @@ export default function DocsPage() {
 
         <Installation />
 
-        <section id="usage">
+        <section tabIndex={-1} id="usage">
           <p className="eyebrow">Guides</p>
           <h2>Agent usage</h2>
           <p>Point each tool at the same AFS workspace. Keep tool-specific settings in the files each agent reads at startup.</p>
           {agentUsageGuides.map(({ agent, files, usage, setup }) => (
-            <article key={agent} id={`agent-${agent.toLowerCase().replaceAll(" ", "-")}`} className={styles.guide}>
+            <article key={agent} tabIndex={-1} id={agentId(agent)} className={styles.guide}>
               <h3>{agent}</h3>
               <p>{usage}</p>
               <p>{setup}</p>
@@ -104,7 +105,7 @@ export default function DocsPage() {
           ))}
         </section>
 
-        <section id="compatibility">
+        <section tabIndex={-1} id="compatibility">
           <h2>Compatibility</h2>
           <p>AFS provides best-effort Markdown templates for Gbrain and QMD. These bridges point back to the same source files.</p>
           {compatibilityTargets.map(({ name, status, description, files }) => (
@@ -117,7 +118,7 @@ export default function DocsPage() {
           ))}
         </section>
 
-        <section id="retrieval">
+        <section tabIndex={-1} id="retrieval">
           <h2>Retrieval</h2>
           <p>Agents can add indexes or embeddings while keeping the files as the source of truth.</p>
           <Notes items={retrievalModes} />
@@ -134,7 +135,7 @@ export default function DocsPage() {
 function Entry({ id, name, label, description }: { id: string; name: string; label: string; description: string }) {
   const Icon = name.endsWith(".md") ? FileText : Folder
   return (
-    <article id={id}>
+    <article tabIndex={-1} id={id}>
       <a href={`#${id}`}><Icon size={16} aria-hidden /><code>{name}</code></a>
       <div>
         <h3>{label}</h3>
@@ -170,7 +171,7 @@ function Notes({ items }: { items: AfsInfoCard[] }) {
 
 function Installation() {
   return (
-    <section id="installation">
+    <section tabIndex={-1} id="installation">
       <p className="eyebrow">Guides / use-afs</p>
       <h2>Installation</h2>
       <p>

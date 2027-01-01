@@ -2,7 +2,6 @@
 
 import { Command } from "cmdk"
 import { CornerDownLeft, Search, X } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { Dialog } from "radix-ui"
 import { useEffect, useRef, useState } from "react"
 
@@ -29,7 +28,7 @@ function rank(_id: string, search: string, [title = "", ...keywords]: string[] =
 export function DocsSearchDialog({ entries }: { entries: SearchEntry[] }) {
   const [open, setOpen] = useState(false)
   const previousFocus = useRef<HTMLElement | null>(null)
-  const router = useRouter()
+  const destination = useRef<string | null>(null)
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -65,7 +64,13 @@ export function DocsSearchDialog({ entries }: { entries: SearchEntry[] }) {
         <Dialog.Content
           className={styles.dialog}
           onCloseAutoFocus={(event) => {
-            if (previousFocus.current) {
+            // Wait for the focus trap to release before following the fragment.
+            if (destination.current) {
+              event.preventDefault()
+              window.location.assign(destination.current)
+              destination.current = null
+              previousFocus.current = null
+            } else if (previousFocus.current) {
               event.preventDefault()
               previousFocus.current.focus({ preventScroll: true })
               previousFocus.current = null
@@ -92,8 +97,8 @@ export function DocsSearchDialog({ entries }: { entries: SearchEntry[] }) {
                   keywords={[title, category, keywords]}
                   className={styles.result}
                   onSelect={() => {
+                    destination.current = `/docs#${id}`
                     setOpen(false)
-                    router.push(`/docs#${id}`)
                   }}
                 >
                   {title}
