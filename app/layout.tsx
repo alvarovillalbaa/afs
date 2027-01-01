@@ -1,39 +1,30 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter, DM_Sans } from "next/font/google";
-import "./globals.css";
-import { cn } from "@/lib/utils";
+import type { Metadata } from "next"
+import { Geist, Geist_Mono } from "next/font/google"
 
-const dmSansHeading = DM_Sans({subsets:['latin'],variable:'--font-heading'});
+import { SiteFooter, SiteHeader } from "@/components/site-chrome"
+import "./globals.css"
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
-  title: "AFS: Agentic FileSystem",
+  title: {
+    default: "AFS — Agentic FileSystem",
+    template: "%s · AFS",
+  },
   description:
-    "A portable filesystem standard for reusable context across agentic systems.",
-};
+    "An open filesystem standard for sharing memory, instructions, and knowledge across AI agents using plain files.",
+}
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable, dmSansHeading.variable)}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${sans.variable} ${mono.variable} antialiased`}>
+      <body>
+        <a className="skip-link" href="#main">Skip to content</a>
+        <SiteHeader />
+        {children}
+        <SiteFooter />
+      </body>
     </html>
-  );
+  )
 }

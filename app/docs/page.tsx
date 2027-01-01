@@ -1,17 +1,8 @@
 import Link from "next/link"
-import type { LucideIcon } from "lucide-react"
-import {
-  ArrowRight,
-  BookOpen,
-  FileText,
-  FolderTree,
-  Home,
-  Layers3,
-  Route,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react"
+import { ArrowRight, ArrowUp, ArrowUpRight, FileText, Folder, Terminal, Workflow } from "lucide-react"
 
+import { CommandBlock, PromptBlock } from "@/components/command-block"
+import { QuickStart } from "@/components/quick-start"
 import {
   afsPathGroups,
   afsPrinciples,
@@ -20,586 +11,248 @@ import {
   githubRepoExamples,
   installationOptions,
   installationProfiles,
+  installSkill,
   problemPoints,
   retrievalModes,
   rootFiles,
+  type AfsInfoCard,
 } from "@/lib/afs-content"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  SidebarSeparator,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
+import { agentId, pathId } from "@/lib/docs-anchors"
 
-const navGroups = [
-  {
-    label: "Start",
-    items: [
-      { href: "#overview", label: "Overview" },
-      { href: "#problem", label: "Problem" },
-      { href: "#principles", label: "Core principles" },
-    ],
-  },
-  {
-    label: "Paths",
-    items: [
-      { href: "#memory", label: "Memory" },
-      { href: "#operational", label: "Operational" },
-      { href: "#truth", label: "Source of truth" },
-    ],
-  },
-  {
-    label: "Files",
-    items: [{ href: "#root-files", label: "Root MD files" }],
-  },
-  {
-    label: "Setup",
-    items: [
-      { href: "#installation", label: "Installation" },
-      { href: "#usage", label: "Agent usage" },
-      { href: "#compatibility", label: "Compatibility" },
-      { href: "#retrieval", label: "Retrieval" },
-    ],
-  },
-]
+import { Contents } from "./contents"
+import styles from "./docs.module.css"
 
-const sectionIcons = [BookOpen, Route, ShieldCheck]
+export const metadata = { title: "Documentation" }
 
 export default function DocsPage() {
   return (
-    <SidebarProvider>
-      <Sidebar collapsible="offcanvas" className="border-r border-zinc-200">
-        <SidebarHeader className="p-4">
-          <Link href="/" className="flex items-center gap-2 font-heading">
-            <span className="flex size-8 items-center justify-center rounded-[8px] bg-zinc-950 text-white">
-              <FolderTree className="size-4" aria-hidden="true" />
-            </span>
-            <span>AFS Docs</span>
-          </Link>
-        </SidebarHeader>
-        <SidebarSeparator />
-        <SidebarContent>
-          {navGroups.map((group) => (
-            <SidebarGroup key={group.label}>
-              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {group.items.map((item) => (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild>
-                        <a href={item.href}>{item.label}</a>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ))}
-        </SidebarContent>
-        <SidebarFooter className="p-4">
-          <div className="rounded-[8px] border border-emerald-200 bg-emerald-50 p-3 text-sm">
-            <p className="font-medium text-emerald-950">use-afs skill</p>
-            <p className="mt-1 leading-5 text-emerald-900">
-              The standard ships with templates, scripts, hooks, and references.
-            </p>
+    <main id="main" className={`wrap ${styles.docs}`}>
+      <Contents />
+      <div className={styles.reader}>
+        <section tabIndex={-1} id="overview">
+          <p className="eyebrow">Documentation / v1 draft</p>
+          <h1>Agentic FileSystem</h1>
+          <p>
+            AFS gives agents a shared place to read instructions, record work, and find
+            verified knowledge. Everything lives in ordinary folders and Markdown files
+            you can review in Git and search with grep.
+          </p>
+          <div className={styles.shortcuts}>
+            <a href="#installation"><Terminal size={20} aria-hidden /> Installation <ArrowRight size={17} aria-hidden /></a>
+            <a href="#usage"><Workflow size={20} aria-hidden /> Agent usage <ArrowRight size={17} aria-hidden /></a>
           </div>
-        </SidebarFooter>
-        <SidebarRail />
-      </Sidebar>
-      <SidebarInset className="bg-[#fbfcfe]">
-        <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95">
-          <div className="flex h-14 items-center justify-between gap-3 px-4 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2">
-              <SidebarTrigger className="md:hidden" />
-              <span className="truncate font-heading text-sm font-medium text-zinc-600">
-                Agentic FileSystem Standard
-              </span>
+          <a className="inline-link" href="https://github.com/alvarovillalbaa/afs/blob/main/skills/use-afs/references/afs-standard.md">
+            View the standard on GitHub <ArrowUpRight size={16} aria-hidden />
+          </a>
+        </section>
+
+        <section tabIndex={-1} id="problem">
+          <h2>The problem</h2>
+          <p>
+            An agent fixes a build failure. A week later, a different agent hits the same error.
+            If the fix only exists in a chat, the next agent starts from scratch.
+          </p>
+          <Notes items={problemPoints} />
+        </section>
+
+        <section tabIndex={-1} id="principles">
+          <h2>Core principles</h2>
+          <p>Keep a record of the fix in <code>fixes/</code>. If it becomes part of a routine deployment, update the procedure in <code>runbooks/</code>.</p>
+          <Notes items={afsPrinciples} />
+        </section>
+
+        {afsPathGroups.map((group, i) => (
+          <section tabIndex={-1} id={group.id} key={group.id}>
+            <p className="eyebrow">Layer 0{i + 1} / {group.paths.length} paths</p>
+            <h2>{group.title}</h2>
+            <p>{group.summary}</p>
+            {group.id === "memory" && <p>Existing <code>steers/</code> and <code>reflections/</code> folders can stay as optional history.</p>}
+            <div className={styles.index}>
+              {group.paths.map(({ path, label, description }) => (
+                <Entry key={path} id={pathId(group.id, label)} name={path} label={label} description={description} />
+              ))}
             </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/">
-                <Home aria-hidden="true" />
-                Home
-              </Link>
-            </Button>
+          </section>
+        ))}
+
+        <section tabIndex={-1} id="root-files">
+          <p className="eyebrow">Reference / {rootFiles.length} files</p>
+          <h2>Root files</h2>
+          <p>
+            Start with <code>AGENTS.md</code> for operating rules. Keep instructions at the
+            repository root even when the workspace folders live under <code>docs/</code>.
+          </p>
+          <p>LOOPS.md, MEMORY.md, PLAYBOOK.md, PLAN.md, and SPEC.md are optional supplements.</p>
+          <div className={styles.index}>
+            {rootFiles.map(({ file, label, description }) => (
+              <Entry key={file} id={`root-${file}`} name={file} label={label} description={description} />
+            ))}
           </div>
-        </header>
-        <main className="mx-auto w-full max-w-5xl px-5 py-10 lg:px-8 lg:py-14">
-          <DocHero />
-          <ProblemSection />
-          <PrinciplesSection />
-          {afsPathGroups.map((group, index) => (
-            <PathSection key={group.id} group={group} index={index} />
+        </section>
+
+        <Installation />
+        <SkillInstallation />
+
+        <section tabIndex={-1} id="usage">
+          <p className="eyebrow">Guides</p>
+          <h2>Agent usage</h2>
+          <p>After setup, copy a prompt into your agent to try a task with the files or pages it can access.</p>
+          {agentUsageGuides.map(({ agent, files, usage, setup, prompt, promptTitle, template }) => (
+            <article key={agent} tabIndex={-1} id={agentId(agent)} className={styles.guide}>
+              <h3>{agent}</h3>
+              <p>{usage}</p>
+              <p>{setup}</p>
+              {template && (
+                <a className="inline-link mb-4"
+                  href={`https://github.com/alvarovillalbaa/afs/blob/main/skills/use-afs/templates/agent/${template}`}>
+                  View template <ArrowUpRight size={14} aria-hidden />
+                </a>
+              )}
+              <Files files={files} />
+              <PromptBlock title={promptTitle} prompt={prompt} />
+            </article>
           ))}
-          <RootFilesSection />
-          <InstallationSection />
-          <UsageSection />
-          <CompatibilitySection />
-          <RetrievalSection />
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+        </section>
+
+        <section tabIndex={-1} id="compatibility">
+          <h2>Compatibility</h2>
+          <p>AFS provides best-effort Markdown templates for Gbrain and QMD. These bridges point back to the same source files.</p>
+          {compatibilityTargets.map(({ name, status, description, files }) => (
+            <article key={name} className={styles.guide}>
+              <h3>{name}</h3>
+              <small>{status}</small>
+              <p>{description}</p>
+              <Files files={files} />
+            </article>
+          ))}
+        </section>
+
+        <section tabIndex={-1} id="retrieval">
+          <h2>Retrieval</h2>
+          <p>Agents can add indexes or embeddings while keeping the files as the source of truth.</p>
+          <Notes items={retrievalModes} />
+          <div className="mt-12 flex justify-between">
+            <Link href="/" className="inline-link">Back to home <ArrowRight size={16} aria-hidden /></Link>
+            <a href="#overview" className="inline-link">Back to top <ArrowUp size={16} aria-hidden /></a>
+          </div>
+        </section>
+      </div>
+    </main>
   )
 }
 
-function DocHero() {
+function Entry({ id, name, label, description }: { id: string; name: string; label: string; description: string }) {
+  const Icon = name.endsWith(".md") ? FileText : Folder
   return (
-    <section id="overview" className="scroll-mt-24">
-      <Badge variant="outline" className="border-sky-300 bg-sky-50">
-        Version 1 standard draft
-      </Badge>
-      <h1 className="mt-5 max-w-4xl font-heading text-4xl font-semibold leading-tight text-zinc-950 sm:text-5xl">
-        Agentic FileSystem gives agents one reusable place to read and write
-        durable context.
-      </h1>
-      <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-700">
-        AFS is a filesystem and Markdown standard for users, companies,
-        codebases, and business areas. It keeps traces, source provenance,
-        knowledge, and intent legible to humans and portable across agentic
-        systems.
+    <article tabIndex={-1} id={id}>
+      <a href={`#${id}`}><Icon size={16} aria-hidden /><code>{name}</code></a>
+      <div>
+        <h3>{label}</h3>
+        <p>{description}</p>
+      </div>
+    </article>
+  )
+}
+
+function Files({ files }: { files: string[] }) {
+  return (
+    <ul className={styles.files}>
+      {files.map((file) => <li key={file}><code>{file}</code></li>)}
+    </ul>
+  )
+}
+
+function Notes({ items }: { items: AfsInfoCard[] }) {
+  return (
+    <div className={styles.notes}>
+      {items.map(({ title, description, icon: Icon }) => (
+        <article key={title}>
+          <Icon size={18} aria-hidden />
+          <div>
+            <h3>{title}</h3>
+            <p>{description}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+}
+
+function Installation() {
+  return (
+    <section tabIndex={-1} id="installation">
+      <p className="eyebrow">Guides / use-afs</p>
+      <h2>Installation</h2>
+      <p>
+        Create a workspace with an agent or the terminal. You can also{" "}
+        <a className="inline-link" href="#use-afs">install use-afs</a> separately.
       </p>
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
-        <QuickFact icon={FolderTree} label="Normal files" value="No database required" />
-        <QuickFact icon={FileText} label="Markdown first" value="Readable by humans" />
-        <QuickFact icon={Sparkles} label="Agent ready" value="Reusable context" />
+      <div className="mt-6"><QuickStart /></div>
+      <h3 className={styles.subhead}>Where files go</h3>
+      <div className={styles.index}>
+        {installationProfiles.map(({ title, placement, description }) => (
+          <article key={title}>
+            <code>{placement}</code>
+            <div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+          </article>
+        ))}
       </div>
+      <h3 className={styles.subhead}>Command reference</h3>
+      <p>
+        Run these npm commands from the AFS repository. Without a target path,
+        they operate on the current directory. For another project, pass its path
+        after <code>--</code> or replace the final <code>.</code> in validation and migration commands.
+      </p>
+      {installationOptions.map(({ title, description, command }) => (
+        <article className={styles.guide} key={title}>
+          <h3>{title}</h3>
+          <p>{description}</p>
+          <CommandBlock command={command} />
+        </article>
+      ))}
+      <h3 className={styles.subhead}>Standalone repositories</h3>
+      <p>For personal and company workspaces, keep context in a private GitHub repository named <code>agents-fs</code>.</p>
+      <Notes items={githubRepoExamples} />
     </section>
   )
 }
 
-function QuickFact({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon
-  label: string
-  value: string
-}) {
+function SkillInstallation() {
   return (
-    <div className="rounded-[8px] border border-zinc-200 bg-white p-4">
-      <Icon className="mb-3 size-5 text-sky-700" aria-hidden="true" />
-      <p className="text-sm font-medium text-zinc-950">{label}</p>
-      <p className="mt-1 text-sm text-zinc-600">{value}</p>
-    </div>
-  )
-}
-
-function ProblemSection() {
-  return (
-    <section id="problem" className="mt-14 scroll-mt-24">
-      <SectionHeading
-        eyebrow="Problem"
-        title="Agent harnesses do not share enough context by default."
-        description="AFS exists because information between platforms is disconnected. Agents need a way to share traces, context, knowledge, source references, and working state in a format that is easy to move."
-      />
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {problemPoints.map((item) => {
-          const Icon = item.icon
-
-          return (
-            <article
-              key={item.title}
-              className="rounded-[8px] border border-zinc-200 bg-white p-5"
-            >
-              <Icon className="mb-4 size-5 text-sky-700" aria-hidden="true" />
-              <h3 className="font-heading text-base font-semibold">
-                {item.title}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-zinc-600">
-                {item.description}
-              </p>
-            </article>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function PrinciplesSection() {
-  return (
-    <section id="principles" className="mt-14 scroll-mt-24">
-      <SectionHeading
-        eyebrow="Core principles"
-        title="AFS stays portable before it becomes tooling."
-        description="The standard should work in a plain Git repository, a personal notes folder, a company workspace, or any agent runtime that can read and write files."
-      />
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {afsPrinciples.map((principle) => {
-          const Icon = principle.icon
-
-          return (
-            <article
-              key={principle.title}
-              className="rounded-[8px] border border-zinc-200 bg-white p-5"
-            >
-              <Icon
-                className="mb-4 size-5 text-emerald-600"
-                aria-hidden="true"
-              />
-              <h3 className="font-heading text-lg font-semibold">
-                {principle.title}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-zinc-600">
-                {principle.description}
-              </p>
-            </article>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function PathSection({
-  group,
-  index,
-}: {
-  group: (typeof afsPathGroups)[number]
-  index: number
-}) {
-  const Icon = sectionIcons[index] ?? Layers3
-
-  return (
-    <section id={group.id} className="mt-14 scroll-mt-24">
-      <SectionHeading
-        eyebrow="Path group"
-        title={group.title}
-        description={group.summary}
-      />
-      <div className="mt-6 rounded-[8px] border border-zinc-200 bg-white">
-        <div className="flex items-center gap-3 border-b border-zinc-200 px-5 py-4">
-          <Icon className="size-5 text-zinc-700" aria-hidden="true" />
-          <p className="font-heading text-lg font-semibold">{group.title}</p>
-          <Badge variant="secondary" className="ml-auto">
-            {group.paths.length} paths
-          </Badge>
-        </div>
-        <div className="grid divide-y divide-zinc-200">
-          {group.paths.map((item) => (
-            <article
-              key={item.path}
-              className="grid gap-3 px-5 py-4 md:grid-cols-[220px_1fr]"
-            >
-              <code className="w-fit rounded-[6px] bg-zinc-950 px-2 py-1 text-sm text-white">
-                {item.path}
-              </code>
-              <div>
-                <h3 className="font-heading text-base font-semibold">
-                  {item.label}
-                </h3>
-                <p className="mt-1 text-sm leading-6 text-zinc-600">
-                  {item.description}
-                </p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function RootFilesSection() {
-  return (
-    <section id="root-files" className="mt-14 scroll-mt-24">
-      <SectionHeading
-        eyebrow="Root MD files"
-        title="The files agents should check before making high-impact decisions."
-        description="These files define the user, company, product, agent behavior, specs, plans, taste, loops, unresolved knowledge gaps, risk, and operational state. They should live at the root of an AFS-aware repository or workspace."
-      />
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {rootFiles.map((item) => {
-          const Icon = item.icon
-
-          return (
-            <article
-              key={item.file}
-              className="rounded-[8px] border border-zinc-200 bg-white p-5"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-sky-50 text-sky-800">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-mono text-sm font-semibold text-zinc-950">
-                    {item.file}
-                  </h3>
-                  <p className="mt-1 font-heading text-base font-semibold">
-                    {item.label}
-                  </p>
-                </div>
-              </div>
-              <p className="mt-4 text-sm leading-6 text-zinc-600">
-                {item.description}
-              </p>
-            </article>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function InstallationSection() {
-  return (
-    <section id="installation" className="mt-14 scroll-mt-24">
-      <SectionHeading
-        eyebrow="Installation"
-        title="The installer decides where AFS belongs."
-        description="Auto-install chooses between an empty-root install, a standalone agents-fs repository, a docs/ install inside an application repo, or a nested agents-fs/ folder when the current directory is already busy."
-      />
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {installationProfiles.map((profile) => {
-          const Icon = profile.icon
-
-          return (
-            <article
-              key={profile.title}
-              className="rounded-[8px] border border-zinc-200 bg-white p-5"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-sky-50 text-sky-800">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <Badge variant="secondary">{profile.placement}</Badge>
-                  <h3 className="mt-3 font-heading text-lg font-semibold">
-                    {profile.title}
-                  </h3>
-                </div>
-              </div>
-              <p className="mt-4 text-sm leading-6 text-zinc-600">
-                {profile.description}
-              </p>
-            </article>
-          )
-        })}
-      </div>
-      <div className="mt-6 rounded-[8px] border border-emerald-200 bg-emerald-50 p-5">
-        <h3 className="font-heading text-lg font-semibold text-emerald-950">
-          GitHub-first standalone repos
-        </h3>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-emerald-900">
-          Personal and company AFS workspaces should normally live in a private
-          GitHub repo named agents-fs unless the user explicitly says not to use
-          GitHub. The current private examples follow that pattern.
+    <section tabIndex={-1} id="use-afs">
+      <p className="eyebrow">Guides / Agent skills</p>
+      <h2>Install use-afs</h2>
+      <p>
+        The skill gives your agent the AFS instructions, templates, and scripts.
+        Choose one method, then select “Ask an agent” under <a className="inline-link" href="#installation">Installation</a> to create a workspace.
+      </p>
+      <article className={styles.guide}>
+        <h3>Current project</h3>
+        <p>Run the <a className="inline-link" href="https://www.skills.sh/docs/cli">skills.sh CLI <ArrowUpRight size={14} aria-hidden /></a> in the project root with Node.js 22.20 or newer. Choose your agent if prompted.</p>
+        <CommandBlock command={installSkill} />
+      </article>
+      <article className={styles.guide}>
+        <h3>All projects</h3>
+        <p>Install for your user account. Choose only the agents you want to configure.</p>
+        <CommandBlock command={`${installSkill} -g`} />
+      </article>
+      <article className={styles.guide}>
+        <h3>Local checkout</h3>
+        <p>From your project, point the CLI to a local AFS clone. Adjust <code>../afs</code> if your folders are arranged differently.</p>
+        <CommandBlock command="npx skills add ../afs/skills/use-afs --copy" />
+      </article>
+      <article className={styles.guide}>
+        <h3>Manual install</h3>
+        <p>
+          Copy the entire <a className="inline-link" href="https://github.com/alvarovillalbaa/afs/tree/main/skills/use-afs">use-afs folder <ArrowUpRight size={14} aria-hidden /></a> into
+          your agent’s skills directory. Keep SKILL.md, scripts, templates, hooks, and references together.
+          For Notion, use the <a className="inline-link" href="#agent-notion-agents">Notion instructions</a> instead.
         </p>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {githubRepoExamples.map((repo) => {
-            const Icon = repo.icon
-
-            return (
-              <article key={repo.title} className="rounded-[8px] bg-white p-4">
-                <Icon className="mb-3 size-5 text-zinc-800" aria-hidden="true" />
-                <h4 className="font-mono text-sm font-semibold text-zinc-950">
-                  {repo.title}
-                </h4>
-                <p className="mt-2 text-sm leading-6 text-zinc-600">
-                  {repo.description}
-                </p>
-              </article>
-            )
-          })}
-        </div>
-      </div>
-      <div className="mt-6 grid gap-4">
-        {installationOptions.map((option) => {
-          const Icon = option.icon
-
-          return (
-            <article
-              key={option.title}
-              className="rounded-[8px] border border-zinc-200 bg-white p-5"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-emerald-50 text-emerald-800">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-heading text-lg font-semibold">
-                    {option.title}
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-zinc-600">
-                    {option.description}
-                  </p>
-                </div>
-              </div>
-              <code className="mt-4 block overflow-x-auto rounded-[6px] bg-zinc-950 px-3 py-2 text-sm text-white">
-                {option.command}
-              </code>
-            </article>
-          )
-        })}
-      </div>
+      </article>
+      <PromptBlock title="Check the skill" prompt="Locate the installed use-afs skill. Show its path and confirm you can read SKILL.md, the standard, and the create and validate scripts. If this project has an AFS workspace, run the bundled validator against its instruction root and report the result. Otherwise, tell me where AFS would go. Leave files unchanged." />
     </section>
-  )
-}
-
-function UsageSection() {
-  return (
-    <section id="usage" className="mt-14 scroll-mt-24">
-      <SectionHeading
-        eyebrow="Usage"
-        title="Use the same AFS source with different agent harnesses."
-        description="Each harness may have its own instruction or hook format. AFS keeps the durable context and traces in the same portable files."
-      />
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {agentUsageGuides.map((guide) => {
-          const Icon = guide.icon
-
-          return (
-            <article
-              key={guide.agent}
-              className="rounded-[8px] border border-zinc-200 bg-white p-5"
-            >
-              <Icon className="mb-4 size-5 text-zinc-800" aria-hidden="true" />
-              <h3 className="font-heading text-lg font-semibold">
-                {guide.agent}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-zinc-600">
-                {guide.usage}
-              </p>
-              <p className="mt-3 text-sm leading-6 text-zinc-600">
-                {guide.setup}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {guide.files.map((file) => (
-                  <code
-                    key={file}
-                    className="rounded-[6px] border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-700"
-                  >
-                    {file}
-                  </code>
-                ))}
-              </div>
-            </article>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function CompatibilitySection() {
-  return (
-    <section id="compatibility" className="mt-14 scroll-mt-24">
-      <SectionHeading
-        eyebrow="Compatibility"
-        title="Bridge files point external systems back to the same source."
-        description="Gbrain and QMD compatibility is implemented as best-effort Markdown bridges. They are not represented as official integrations unless their maintainers publish native AFS support."
-      />
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {compatibilityTargets.map((target) => {
-          const Icon = target.icon
-
-          return (
-            <article
-              key={target.name}
-              className="rounded-[8px] border border-zinc-200 bg-white p-5"
-            >
-              <Icon className="mb-4 size-5 text-zinc-800" aria-hidden="true" />
-              <Badge variant="secondary">{target.status}</Badge>
-              <h3 className="mt-4 font-heading text-lg font-semibold">
-                {target.name}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-zinc-600">
-                {target.description}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {target.files.map((file) => (
-                  <code
-                    key={file}
-                    className="rounded-[6px] border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs text-zinc-700"
-                  >
-                    {file}
-                  </code>
-                ))}
-              </div>
-            </article>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-function RetrievalSection() {
-  return (
-    <section id="retrieval" className="mt-14 scroll-mt-24">
-      <div className="rounded-[8px] border border-emerald-200 bg-emerald-50 p-6 sm:p-8">
-        <Badge variant="outline" className="border-emerald-300 bg-white">
-          Retrieval
-        </Badge>
-        <h2 className="mt-4 max-w-3xl font-heading text-3xl font-semibold leading-tight">
-          AFS remains useful through plain files while supporting richer search.
-        </h2>
-        <p className="mt-4 max-w-3xl text-base leading-7 text-emerald-950">
-          Filesystem reads, keyword search, and semantic retrieval can all use
-          the same folder standard. The filesystem remains the durable source of
-          truth even when an agent adds indexes or embeddings.
-        </p>
-        <Separator className="my-7 bg-emerald-200" />
-        <div className="grid gap-3 md:grid-cols-3">
-          {retrievalModes.map((mode) => {
-            const Icon = mode.icon
-
-            return (
-              <div key={mode.title} className="rounded-[8px] bg-white p-4">
-                <Icon className="mb-3 size-5 text-zinc-800" aria-hidden="true" />
-                <h3 className="font-heading text-sm font-semibold">
-                  {mode.title}
-                </h3>
-                <p className="mt-1 text-sm leading-6 text-zinc-600">
-                  {mode.description}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-        <div className="mt-8">
-          <Button asChild>
-            <Link href="/">
-              Back to home
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function SectionHeading({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string
-  title: string
-  description: string
-}) {
-  return (
-    <div className="max-w-3xl">
-      <p className="text-sm font-medium uppercase text-zinc-500">{eyebrow}</p>
-      <h2 className="mt-2 font-heading text-2xl font-semibold leading-tight text-zinc-950 sm:text-3xl">
-        {title}
-      </h2>
-      <p className="mt-3 text-base leading-7 text-zinc-600">{description}</p>
-    </div>
   )
 }

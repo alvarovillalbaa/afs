@@ -4,16 +4,24 @@ AFS should work across harnesses by keeping durable context in plain files.
 
 ## URL or GitHub Installation Prompt
 
+Paste this into a coding agent with access to the project.
+
+> Set up AFS locally in this project using the use-afs skill from
+> https://github.com/alvarovillalbaa/afs. Inspect the existing layout first.
+> Validate an existing workspace or create one with automatic placement.
+> Preserve existing content, record the source URL for new installs, and
+> report the paths, validation result, and warnings. Do not migrate or publish.
+
 If a user tells an agent to implement the AFS standard from a URL or GitHub
 repository, the agent should:
 
 1. Inspect the current folder.
 2. Record the URL in root `SOURCES.md`.
 3. Choose the install profile automatically.
-4. Prefer a standalone GitHub repo named `agents-fs` for personal or company
-   brains.
+4. Prefer a private standalone `agents-fs` repository for personal or company workspaces.
+   Only publish to GitHub when explicitly authorized.
 5. Use `docs/` for AFS folders in an application, keeping instruction files at the repository root.
-6. Validate with `npm run afs:validate -- .` after installation.
+6. Run the [bundled validator](../SKILL.md#commands) on the instruction root.
 
 ## Notion Agents
 
@@ -28,7 +36,7 @@ repository, the agent should:
 ## Claude Code
 
 - Keep `CLAUDE.md` short and import `AGENTS.md`.
-- Install `skills/use-afs/` in the repository.
+- Use the installed `use-afs` skill and its bundled templates.
 - Use `hooks/claude-settings.example.json` as the starting point for validation
   hooks when the project wants automatic checks around file writes.
 - Store persistent rules in AFS root files, not only Claude-specific settings.
@@ -38,10 +46,10 @@ repository, the agent should:
 ## Codex
 
 - Use root and nested `AGENTS.md` files for repo instructions.
-- Keep this skill under `skills/use-afs/`.
+- Locate the installed skill, normally `.agents/skills/use-afs/` for a project install.
 - Use `hooks/codex-hooks.example.json` as an adapter example for Codex-compatible
   hook runners.
-- Run `npm run afs:validate -- .` before finalizing structural changes.
+- Run the [bundled validator](../SKILL.md#commands) before finalizing structural changes.
 - Add unresolved gaps in understanding to `GAPS.md` instead of leaving them only
   in chat.
 

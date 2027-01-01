@@ -23,11 +23,41 @@ folders live in `docs/`.
 `AGENTS.md` owns AFS management. Company/product/customer vision belongs in
 the matching root file. Friction goes into logs; regression prevention into fixes.
 
+## Install the use-afs skill
+
+From your project, install just [use-afs](skills/use-afs/SKILL.md) with the
+[skills.sh CLI](https://www.skills.sh/docs/cli).
+
+```bash
+npx skills add alvarovillalbaa/afs --skill use-afs
+```
+
+Append `-g` for a user-wide installation. If you already have this repo
+checked out next to your project, run `npx skills add ../afs/skills/use-afs --copy`
+from the project instead. For a manual install, copy the complete
+[`skills/use-afs/`](skills/use-afs/) folder into your agent’s skills directory.
+
+## Start with an agent
+
+Paste this into an agent that can run commands in your project.
+
+> Inspect this project with the use-afs skill from https://github.com/alvarovillalbaa/afs.
+> If AFS exists, validate it. Otherwise, create a local workspace
+> with automatic placement, preserve existing content, record the source
+> URL in SOURCES.md, and validate the result. Show the paths and warnings.
+> Do not migrate, commit, or publish anything.
+
+See [agent guidance](skills/use-afs/references/agent-usage.md) for tool-specific setup.
+
 ## Commands
+
+Run these npm scripts from the AFS checkout. To target a sibling project,
+use `npm run afs:create -- ../my-project` and `npm run afs:validate -- ../my-project`.
+Installing the skill alone does not add npm scripts to your project.
 
 ```bash
 npm run afs:create
-npm run afs:create -- https://example.com/afs-standard
+npm run afs:create -- ../my-project https://github.com/alvarovillalbaa/afs
 npm run afs:create -- --mode standalone --github
 npm run afs:create -- ../agents-fs --compat gbrain,qmd
 npm run afs:create -- --mode docs

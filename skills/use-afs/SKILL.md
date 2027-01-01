@@ -33,9 +33,32 @@ before acting. The user's current instructions override earlier standard version
 
 ## Commands
 
+When installed as a skill, use the scripts beside this SKILL.md directly.
+Resolve `SKILL_DIR` to this folder and `PROJECT` to the absolute target project
+path before running the commands. Inspect for an existing workspace first.
+For a fresh local setup, use automatic placement and record the source.
+
+```bash
+node "$SKILL_DIR/scripts/create-afs.mjs" "$PROJECT" https://github.com/alvarovillalbaa/afs --no-git
+```
+
+Validate existing and newly created workspaces with the bundled validator.
+Set `WORKSPACE` to the instruction root (the project root for applications,
+the actual nested `agents-fs/` directory when that profile was selected).
+
+```bash
+node "$SKILL_DIR/scripts/validate-afs.mjs" "$WORKSPACE"
+```
+
+Only migrate on request, using `node "$SKILL_DIR/scripts/migrate-afs.mjs" "$WORKSPACE"`
+after reviewing the migration guidance. Keep publication separate from setup.
+
+The following npm shortcuts, including those in the references, run from
+the AFS source checkout. Without an explicit target, they use that checkout.
+
 ```bash
 npm run afs:create
-npm run afs:create -- https://example.com/afs-standard
+npm run afs:create -- ../my-project https://github.com/alvarovillalbaa/afs
 npm run afs:create -- --mode standalone --github
 npm run afs:create -- ../agents-fs --compat gbrain,qmd
 npm run afs:create -- --mode docs
