@@ -67,6 +67,9 @@ export type AfsInstallProfile = {
 
 export type AfsAgentUsage = {
   agent: string
+  template?: string
+  promptTitle: string
+  prompt: string
   usage: string
   setup: string
   files: string[]
@@ -430,6 +433,14 @@ export const rootFiles: AfsRootFile[] = [
   },
 ]
 
+export const installSkill = "npx skills add alvarovillalbaa/afs --skill use-afs"
+
+export const setupPrompt = `Set up AFS in the current project. Read the local instructions and inspect the existing layout first. Use the installed use-afs skill or read skills/use-afs/SKILL.md in https://github.com/alvarovillalbaa/afs and use its bundled scripts.
+
+If AFS is already present, validate it and report gaps. Otherwise, use automatic placement, preserve existing content, and record the source URL in SOURCES.md. Keep changes local. Do not migrate, commit, or publish anything.
+
+Validate the resulting workspace and show me its location, changed files, and any warnings.`
+
 export const installationOptions: AfsInstallOption[] = [
   {
     title: "Auto-install in the current workspace",
@@ -440,7 +451,7 @@ export const installationOptions: AfsInstallOption[] = [
   },
   {
     title: "Install from a standard URL",
-    command: "npm run afs:create -- https://example.com/afs-standard",
+    command: "npm run afs:create -- ../my-project https://github.com/alvarovillalbaa/afs",
     description:
       "Record the standard or GitHub URL in SOURCES.md and choose install placement automatically.",
     icon: Network,
@@ -531,6 +542,10 @@ export const githubRepoExamples: AfsInfoCard[] = [
 export const agentUsageGuides: AfsAgentUsage[] = [
   {
     agent: "Notion Agents",
+    template: "notion-agent-instructions.md",
+    promptTitle: "Prepare a handoff",
+    prompt:
+      "Review the current Notion page and the linked AFS instruction pages you can access. Draft a handoff with confirmed decisions, supporting links, and open questions for GAPS.md. Flag any missing access. Return the draft here without changing pages or claiming a repository sync.",
     usage:
       "Paste the Notion template into Custom Agent instructions and point it at the pages or databases that mirror AFS root files and folders.",
     setup:
@@ -540,6 +555,9 @@ export const agentUsageGuides: AfsAgentUsage[] = [
   },
   {
     agent: "Claude Code",
+    promptTitle: "Connect Claude Code",
+    prompt:
+      "Read CLAUDE.md and the root AGENTS.md. If AGENTS.md exists and Claude does not already import it, add @AGENTS.md to CLAUDE.md once. If AGENTS.md is missing, report that and stop. Preserve project instructions and leave hooks unchanged. Show the diff and report any conflicting rules.",
     usage:
       "Use CLAUDE.md to import AGENTS.md, install the use-afs skill, and add the hook example when you want validation around file writes.",
     setup:
@@ -549,15 +567,22 @@ export const agentUsageGuides: AfsAgentUsage[] = [
   },
   {
     agent: "Codex",
+    promptTitle: "Audit the workspace",
+    prompt:
+      "Audit this repository with the use-afs skill. Read the applicable AGENTS.md files and check .afs-profile.json if present. Run the bundled validator against the project root. Report errors separately from warnings, cite affected paths, and suggest the smallest fixes. Leave all files unchanged.",
     usage:
-      "Use AGENTS.md plus the repo-scoped skills/use-afs skill so Codex can route context, sources, and validation consistently.",
+      "Install use-afs for Codex and keep shared rules in AGENTS.md. Codex can use the bundled scripts to check your workspace.",
     setup:
       "Add optional Codex hooks for validation before major write operations.",
-    files: ["AGENTS.md", "skills/use-afs/", ".codex/hooks/"],
+    files: ["AGENTS.md", ".agents/skills/use-afs/", ".codex/hooks/"],
     icon: FolderGit2,
   },
   {
     agent: "Cursor",
+    template: "cursor-rule.mdc",
+    promptTitle: "Review editor rules",
+    prompt:
+      "Compare .cursor/rules/ with AGENTS.md and the cursor-rule.mdc template in use-afs. Draft a minimal rule for .cursor/rules/use-afs.mdc that points to shared AFS instructions and respects the existing workspace layout. Show the proposed change and any conflicts before editing.",
     usage:
       "Use AGENTS.md for shared rules and the Cursor .mdc template for editor-local routing to AFS root files and folders.",
     setup:
@@ -567,8 +592,12 @@ export const agentUsageGuides: AfsAgentUsage[] = [
   },
   {
     agent: "OpenClaw",
+    template: "openclaw-skill.md",
+    promptTitle: "Resume a task",
+    prompt:
+      "Use the OpenClaw bridge in use-afs. Read AGENTS.md, then check the latest relevant logs and decisions in the AFS workspace. Summarize the last confirmed result, unresolved gaps, and one next action. Cite the files you used. If history is missing, say so. Do not start the action.",
     usage:
-      "Use the OpenClaw template as a file bridge to root instructions, SOURCES.md, logs/, and validation scripts.",
+      "Use the OpenClaw template to connect root instructions, SOURCES.md, logs/, and validation scripts.",
     setup:
       "Treat the bridge as adapter guidance unless the OpenClaw project adds a native AFS integration.",
     files: ["templates/agent/openclaw-skill.md", "AGENTS.md", "SOURCES.md"],
@@ -576,6 +605,9 @@ export const agentUsageGuides: AfsAgentUsage[] = [
   },
   {
     agent: "Hermes Agent",
+    promptTitle: "Check sources",
+    prompt:
+      "Read the available AGENTS.md, SOURCES.md, REFERENCES.md, and GAPS.md files. Pick the most recent source entry and trace it to any linked knowledge or decision. Separate what the source supports from what remains unverified. Draft a GAPS.md entry if needed. Leave files unchanged.",
     usage:
       "Read root instructions, write history to memory folders, and keep external artifacts in Drive with provenance in SOURCES.md.",
     setup:

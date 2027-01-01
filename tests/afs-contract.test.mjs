@@ -2,7 +2,7 @@ import { after, test } from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
-import { copyFile, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
+import { copyFile, cp, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -35,6 +35,26 @@ test("application profile detects a docs shell while catalogs stay at the instru
   await mkdir(path.join(target, "knowledge"))
   await writeFile(path.join(target, "knowledge", "INDEX.md"), "# Standalone knowledge\n")
   assert.equal(resolveWorkspace(target).profile, "root")
+})
+
+test("a standalone use-afs install can set up and validate an app without AFS npm scripts", async () => {
+  const project = await fixture("afs-skill-")
+  const skill = path.join(project, ".agents", "skills", "use-afs")
+  await cp(path.join(root, "skills", "use-afs"), skill, { recursive: true })
+  await writeFile(path.join(project, "package.json"), "{}\n")
+  await writeFile(path.join(project, "AGENTS.md"), "Keep local rules.\n")
+  const runInstalled = (name, args) => execFileSync(
+    process.execPath, [path.join(skill, "scripts", name), project, ...args],
+    { cwd: project, encoding: "utf8" },
+  )
+  const source = "https://github.com/alvarovillalbaa/afs"
+  runInstalled("create-afs.mjs", [source, "--no-git"])
+  assert.match(runInstalled("validate-afs.mjs", []), /AFS validation passed \(docs\)/)
+  assert.ok(existsSync(path.join(project, "docs", "logs")))
+  assert.ok((await readFile(path.join(project, "SOURCES.md"), "utf8")).includes(source))
+  assert.equal(await readFile(path.join(project, "AGENTS.md"), "utf8"), "Keep local rules.\n")
+  assert.equal(await readFile(path.join(project, "package.json"), "utf8"), "{}\n")
+  assert.ok(!existsSync(path.join(project, ".git")))
 })
 
 test("fresh root and application profiles create the current contract and preserve existing instructions", async () => {

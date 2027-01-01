@@ -96,7 +96,7 @@ export default function Home() {
           <div>
             <p className="eyebrow"><Terminal size={17} aria-hidden /> Installation</p>
             <h2>Set up AFS.</h2>
-            <p>Use the installer to add AFS to a project or start a standalone workspace. Existing files are preserved.</p>
+            <p>Give your agent a setup prompt, run the installer yourself, or add the use-afs skill to your project.</p>
             <Link href="/docs#installation" className="inline-link">All installation options <ArrowRight size={18} aria-hidden /></Link>
           </div>
           <QuickStart />

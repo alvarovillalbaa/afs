@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ArrowRight, ArrowUp, ArrowUpRight, FileText, Folder, Terminal, Workflow } from "lucide-react"
 
-import { CommandBlock } from "@/components/command-block"
+import { CommandBlock, PromptBlock } from "@/components/command-block"
 import { QuickStart } from "@/components/quick-start"
 import {
   afsPathGroups,
@@ -11,6 +11,7 @@ import {
   githubRepoExamples,
   installationOptions,
   installationProfiles,
+  installSkill,
   problemPoints,
   retrievalModes,
   rootFiles,
@@ -90,17 +91,25 @@ export default function DocsPage() {
         </section>
 
         <Installation />
+        <SkillInstallation />
 
         <section tabIndex={-1} id="usage">
           <p className="eyebrow">Guides</p>
           <h2>Agent usage</h2>
-          <p>Point each tool at the same AFS workspace. Keep tool-specific settings in the files each agent reads at startup.</p>
-          {agentUsageGuides.map(({ agent, files, usage, setup }) => (
+          <p>After setup, copy a prompt into your agent to try a task with the files or pages it can access.</p>
+          {agentUsageGuides.map(({ agent, files, usage, setup, prompt, promptTitle, template }) => (
             <article key={agent} tabIndex={-1} id={agentId(agent)} className={styles.guide}>
               <h3>{agent}</h3>
               <p>{usage}</p>
               <p>{setup}</p>
+              {template && (
+                <a className="inline-link mb-4"
+                  href={`https://github.com/alvarovillalbaa/afs/blob/main/skills/use-afs/templates/agent/${template}`}>
+                  View template <ArrowUpRight size={14} aria-hidden />
+                </a>
+              )}
               <Files files={files} />
+              <PromptBlock title={promptTitle} prompt={prompt} />
             </article>
           ))}
         </section>
@@ -175,8 +184,8 @@ function Installation() {
       <p className="eyebrow">Guides / use-afs</p>
       <h2>Installation</h2>
       <p>
-        You need Git, Node.js, and npm. Run the scripts from a clone of AFS and
-        pass the workspace path as an argument. The installer preserves existing files.
+        Create a workspace with an agent or the terminal. If you only need the
+        reusable skill, <a className="inline-link" href="#use-afs">install use-afs <ArrowRight size={16} aria-hidden /></a>
       </p>
       <div className="mt-6"><QuickStart /></div>
       <h3 className={styles.subhead}>Where files go</h3>
@@ -193,9 +202,9 @@ function Installation() {
       </div>
       <h3 className={styles.subhead}>Command reference</h3>
       <p>
-        With no workspace argument, the scripts use the current directory.
-        For another project, pass its path after <code>--</code> or replace the
-        final <code>.</code> in validation and migration commands.
+        Run these npm commands from the AFS repository. Without a target path,
+        they operate on the current directory. For another project, pass its path
+        after <code>--</code> or replace the final <code>.</code> in validation and migration commands.
       </p>
       {installationOptions.map(({ title, description, command }) => (
         <article className={styles.guide} key={title}>
@@ -207,6 +216,43 @@ function Installation() {
       <h3 className={styles.subhead}>Standalone repositories</h3>
       <p>For personal and company workspaces, keep context in a private GitHub repository named <code>agents-fs</code>.</p>
       <Notes items={githubRepoExamples} />
+    </section>
+  )
+}
+
+function SkillInstallation() {
+  return (
+    <section tabIndex={-1} id="use-afs">
+      <p className="eyebrow">Guides / Agent skills</p>
+      <h2>Install use-afs</h2>
+      <p>
+        The skill gives your agent the AFS instructions, templates, and scripts.
+        Choose one method, then select “Ask an agent” under <a className="inline-link" href="#installation">Installation</a> to create a workspace.
+      </p>
+      <article className={styles.guide}>
+        <h3>Current project</h3>
+        <p>Run the <a className="inline-link" href="https://www.skills.sh/docs/cli">skills.sh CLI <ArrowUpRight size={14} aria-hidden /></a> in the project root with Node.js 22.20 or newer. Choose your agent if prompted.</p>
+        <CommandBlock command={installSkill} />
+      </article>
+      <article className={styles.guide}>
+        <h3>All projects</h3>
+        <p>Install for your user account. Choose only the agents you want to configure.</p>
+        <CommandBlock command={`${installSkill} -g`} />
+      </article>
+      <article className={styles.guide}>
+        <h3>Local checkout</h3>
+        <p>From your project, point the CLI to a local AFS clone. Adjust <code>../afs</code> if your folders are arranged differently.</p>
+        <CommandBlock command="npx skills add ../afs/skills/use-afs --copy" />
+      </article>
+      <article className={styles.guide}>
+        <h3>Manual install</h3>
+        <p>
+          Copy the entire <a className="inline-link" href="https://github.com/alvarovillalbaa/afs/tree/main/skills/use-afs">use-afs folder <ArrowUpRight size={14} aria-hidden /></a> into
+          your agent’s skills directory. Keep SKILL.md, scripts, templates, hooks, and references together.
+          For Notion, use the <a className="inline-link" href="#agent-notion-agents">Notion instructions</a> instead.
+        </p>
+      </article>
+      <PromptBlock title="Check the skill" prompt="Locate the installed use-afs skill. Show its path and confirm you can read SKILL.md, the standard, and the create and validate scripts. If this project has an AFS workspace, run the bundled validator against its instruction root and report the result. Otherwise, tell me where AFS would go. Leave files unchanged." />
     </section>
   )
 }

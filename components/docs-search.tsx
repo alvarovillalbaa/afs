@@ -4,6 +4,7 @@ import {
   agentUsageGuides,
   compatibilityTargets,
   installationOptions,
+  installSkill,
   problemPoints,
   retrievalModes,
   rootFiles,
@@ -17,9 +18,10 @@ const entries: SearchEntry[] = [
   {
     id: "installation",
     title: "Installation",
-    keywords: installationOptions.map(({ title, command }) => `${title} ${command}`).join(" "),
+    keywords: "quick start quickstart setup agent prompt " + installationOptions.map(({ title, command }) => `${title} ${command}`).join(" "),
   },
-  { id: "usage", title: "Agent usage", keywords: "guides harnesses setup" },
+  { id: "use-afs", title: "Install use-afs", keywords: `skills.sh ${installSkill} global local manual check skill prompt` },
+  { id: "usage", title: "Agent usage", keywords: "guides harnesses setup prompts" },
   { id: "root-files", title: "Root files", keywords: "Markdown instructions" },
   {
     id: "compatibility",
@@ -56,11 +58,11 @@ const entries: SearchEntry[] = [
     category: "Root file",
     keywords: `${label} ${description}`,
   })),
-  ...agentUsageGuides.map(({ agent, files, usage }) => ({
+  ...agentUsageGuides.map(({ agent, files, usage, promptTitle }) => ({
     id: agentId(agent),
     title: agent,
     category: "Agent guide",
-    keywords: `${files.join(" ")} ${usage}`,
+    keywords: `prompt ${promptTitle} ${files.join(" ")} ${usage}`,
   })),
 ]
 

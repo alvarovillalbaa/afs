@@ -12,7 +12,8 @@ const contents = [
     ["memory", "Memory"], ["operational", "Operational"], ["truth", "Source of truth"], ["root-files", "Root files"],
   ] },
   { title: "Guides", links: [
-    ["installation", "Installation"], ["usage", "Agent usage"], ["compatibility", "Compatibility"], ["retrieval", "Retrieval"],
+    ["installation", "Installation"], ["use-afs", "Install use-afs"],
+    ["usage", "Agent usage"], ["compatibility", "Compatibility"], ["retrieval", "Retrieval"],
   ] },
 ]
 
